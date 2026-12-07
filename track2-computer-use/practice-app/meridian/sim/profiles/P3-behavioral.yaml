@@ -1,0 +1,35 @@
+profile: P3-behavioral
+seed: 3
+description: >
+  P2 plus S3 behavioural changes: notice overlays, a session-expiry popup, seeded loading
+  delays, focus stealing, native dialogs swapped for in-page dialogs, a leave-page guard and
+  flaky submits that must be retried.
+mutations:
+  - id: rename_labels
+    params: {coverage: 0.8}
+  - id: shuffle_ids_classes
+  - id: theme_swap
+  - id: detach_labels
+    params: {mode: span}
+  - id: reorder_form_fields
+  - id: reorder_columns
+  - id: move_action_bar
+  - id: shuffle_select_options
+  - id: nav_restructure
+  - id: rename_input_names
+  - id: paginate_smaller
+    params: {rows: 10}
+  - id: inject_modal_notice
+    params: {probability: 0.4, title: "Scheduled maintenance"}
+  - id: session_expiry_popup
+    params: {after_ms: 8000}
+  - id: loading_delay
+    params: {min_ms: 200, max_ms: 900}
+  - id: focus_steal
+    params: {after_ms: 700}
+  - id: native_dialog_swap
+  - id: beforeunload_guard
+  - id: flaky_submit
+    params: {every: 5}
+fairness:
+  never_touch: [data-mid, data-page]

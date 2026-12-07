@@ -1,0 +1,22 @@
+{% extends 'base.html' %}
+{% set title = 'Search Results' %}
+{% set P = 'search.results' %}
+{% block content %}
+{% call m.form('search-form', url_for('search.results'), method='get') %}
+{% set e = el(P ~ '.q', 'text', 'Search', input_name='q') %}
+<label for="{{ e.dom_id }}">{{ e.name }}</label> <input type="text" id="{{ e.dom_id }}" name="q" value="{{ q }}" size="40"{{ e.attrs }}>
+{{ m.submit(P ~ '.go', 'Go', leads_to=[P], mutating=False, cls='btn') }}
+{% endcall %}
+{% if not q %}
+<p class="{{ mut.attr_class('muted') }}">Enter a customer, part, order, invoice or ticket number.</p>
+{% elif total == 0 %}
+<p class="{{ mut.attr_class('empty') }}">No records match "{{ q }}".</p>
+{% else %}
+<p>{{ total }} result{{ '' if total == 1 else 's' }} for "{{ q }}".</p>
+{% if groups.customers %}<h3>Customers</h3><ul>{% for r in groups.customers %}<li>{{ m.row_link(P ~ '.customer.open', 'Customer', url_for('customers.detail', customer_id=r.id), leads_to=['customers.detail'], text=r.customer_no ~ ' ' ~ r.name) }} {{ m.badge(r.status) }}</li>{% endfor %}</ul>{% endif %}
+{% if groups.parts %}<h3>Parts</h3><ul>{% for r in groups.parts %}<li>{{ m.row_link(P ~ '.part.open', 'Part', url_for('parts.detail', part_id=r.id), leads_to=['parts.detail'], text=r.part_no ~ ' ' ~ r.description) }} {{ m.badge(r.status) }}</li>{% endfor %}</ul>{% endif %}
+{% if groups.orders %}<h3>Orders</h3><ul>{% for r in groups.orders %}<li>{{ m.row_link(P ~ '.order.open', 'Order', url_for('orders.detail', order_id=r.id), leads_to=['orders.detail'], text=r.order_no ~ ' - ' ~ r.customer) }} {{ m.badge(r.status) }}</li>{% endfor %}</ul>{% endif %}
+{% if groups.invoices %}<h3>Invoices</h3><ul>{% for r in groups.invoices %}<li>{{ m.row_link(P ~ '.invoice.open', 'Invoice', url_for('invoices.detail', invoice_id=r.id), leads_to=['invoices.detail'], text=r.invoice_no ~ ' - ' ~ r.customer) }} {{ m.badge(r.status) }}</li>{% endfor %}</ul>{% endif %}
+{% if groups.tickets %}<h3>Tickets</h3><ul>{% for r in groups.tickets %}<li>{{ m.row_link(P ~ '.ticket.open', 'Ticket', url_for('tickets.detail', ticket_id=r.id), leads_to=['tickets.detail'], text=r.ticket_no ~ ' - ' ~ r.summary) }} {{ m.badge(r.status) }}</li>{% endfor %}</ul>{% endif %}
+{% endif %}
+{% endblock %}

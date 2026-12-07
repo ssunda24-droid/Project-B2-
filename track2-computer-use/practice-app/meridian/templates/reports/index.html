@@ -1,0 +1,13 @@
+{% extends 'base.html' %}
+{% set title = 'Reports' %}
+{% set P = 'reports.index' %}
+{% block content %}
+<table class="{{ mut.attr_class('grid') }}">
+<thead><tr><th>Report</th><th>Description</th></tr></thead>
+<tbody>
+<tr class="{{ mut.attr_class('odd') }}"><td>{{ m.link(P ~ '.sales_by_region', 'Sales by Region', url_for('reports.sales_by_region'), leads_to=['reports.sales_by_region']) }}</td><td>Order totals per region for a date range (results open in a frame).</td></tr>
+<tr class="{{ mut.attr_class('even') }}"><td>{{ m.link(P ~ '.stock_below_reorder', 'Stock Below Reorder', url_for('reports.stock_below_reorder'), leads_to=['reports.stock_below_reorder']) }}</td><td>Active parts whose on-hand quantity is below the reorder point; CSV export.</td></tr>
+<tr class="{{ mut.attr_class('odd') }}"><td>{{ m.link(P ~ '.invoice_aging', 'Invoice Aging', url_for('reports.invoice_aging'), leads_to=['reports.invoice_aging']) }}</td><td>Open balances by customer in aging buckets as of the business date.</td></tr>
+</tbody>
+</table>
+{% endblock %}

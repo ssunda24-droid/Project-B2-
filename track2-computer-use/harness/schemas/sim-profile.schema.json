@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "uncc-kit/track2/sim-profile.schema.json",
+  "title": "Change-simulator profile",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["profile", "seed", "mutations"],
+  "properties": {
+    "profile": {"type": "string", "description": "name, e.g. none, P1-cosmetic, single-rename_labels"},
+    "seed": {"type": "integer", "minimum": 0},
+    "description": {"type": "string"},
+    "mutations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id"],
+        "properties": {
+          "id": {
+            "enum": [
+              "rename_labels", "shuffle_ids_classes", "theme_swap", "detach_labels",
+              "reorder_form_fields", "reorder_columns", "move_action_bar", "shuffle_select_options",
+              "nav_restructure", "rename_input_names", "paginate_smaller",
+              "inject_modal_notice", "session_expiry_popup", "loading_delay", "focus_steal",
+              "native_dialog_swap", "beforeunload_guard", "flaky_submit",
+              "extra_confirm_step", "wizard_step_split", "required_field_added"
+            ]
+          },
+          "params": {"type": "object", "additionalProperties": true}
+        }
+      }
+    },
+    "fairness": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "never_touch": {"type": "array", "items": {"type": "string"}, "default": ["data-mid", "data-page"]}
+      }
+    }
+  }
+}

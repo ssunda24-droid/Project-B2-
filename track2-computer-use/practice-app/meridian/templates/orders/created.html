@@ -1,0 +1,11 @@
+{% extends 'base.html' %}
+{% set title = 'Order Created' %}
+{% set P = 'orders.created' %}
+{% block content %}
+<div class="{{ mut.attr_class('flash ok') }}">Order <b>{{ order.order_no }}</b> for {{ customer.name }} was created as a Draft ({{ order.total|money }}).</div>
+<p>Review the order and submit it when it is ready, or start another order.</p>
+<div class="{{ mut.attr_class('btn-row') }}">
+{{ m.link(P ~ '.view', 'View order', url_for('orders.detail', order_id=order.id), leads_to=['orders.detail[status=Draft]'], cls='btn primary') }}
+{{ m.link(P ~ '.another', 'Create another', url_for('orders.wizard_step1'), leads_to=['orders.wizard.step1[customer=unselected]'], cls='btn') }}
+</div>
+{% endblock %}

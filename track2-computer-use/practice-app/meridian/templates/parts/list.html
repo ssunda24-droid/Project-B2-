@@ -1,0 +1,11 @@
+{% extends 'base.html' %}
+{% set title = 'Parts' %}
+{% set P = 'parts.list' %}
+{% block content %}
+<div class="{{ mut.attr_class('toolbar') }}">
+{% if can('parts.edit') %}{{ m.link(P ~ '.new', 'New Part', url_for('parts.new'), leads_to=['parts.form[mode=new]'], cls='btn primary') }}{% endif %}
+</div>
+{{ m.filter_bar(spec, P, args, opts) }}
+{{ m.data_table(spec, P, rows, sort, dir, empty_text='No parts match your filters.') }}
+{{ m.pager(P, pg) }}
+{% endblock %}

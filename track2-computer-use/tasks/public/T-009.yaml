@@ -1,0 +1,26 @@
+id: T-009
+title: Update a contact's phone number
+category: update
+tier: short
+role: sales
+snapshot: base
+setup_sql: []
+inputs_ref: T-009
+instruction: |
+  Change the phone number of Priya Natarajan (Buyer at C-10002 "Brightwater Controls") to {{contact.phone}}.
+  Leave every other field unchanged.
+oracle:
+  checks:
+    - name: phone updated, other fields intact
+      sql: >
+        SELECT COUNT(*) FROM contacts
+        WHERE id = 2 AND phone = :contact.phone AND first_name = 'Priya' AND last_name = 'Natarajan'
+          AND title = 'Buyer' AND is_primary = 1 AND active = 1 AND customer_id = 2
+      expect: 1
+    - name: no contact added or removed
+      sql: SELECT COUNT(*) FROM contacts
+      expect: {baseline_plus: 0}
+  python: null
+touches: [contacts]
+timeout_s: 180
+tags: [contacts.form]

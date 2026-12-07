@@ -1,0 +1,24 @@
+{% extends 'base.html' %}
+{% set title = ('Edit User ' ~ edit_user.username) if edit_user else 'New User' %}
+{% set P = 'admin.users.form' %}
+{% block content %}
+{{ m.error_summary(errors) }}
+{% call m.form(spec.id, request.path, autocomplete=False) %}
+{{ m.fields(spec, values, errors, prefix=P, skip=(['password'] if edit_user else [])) }}
+<div class="{{ mut.attr_class('btn-row') }}">
+{{ m.submit(P ~ '.save', spec.submit_label, leads_to=['admin.users.list'], invalid_to=[P ~ '[mode=' ~ mode ~ ',validation=error]']) }}
+{{ m.link(P ~ '.cancel', 'Cancel', url_for('admin.users'), leads_to=['admin.users.list'], cls='btn') }}
+<span class="{{ mut.attr_class('req-note') }}">* required</span>
+</div>
+{% endcall %}
+{% if edit_user %}
+<h3>Reset password</h3>
+{% call m.form(reset_form.id, url_for('admin.user_reset_password', user_id=edit_user.id), autocomplete=False) %}
+{{ m.fields(reset_form, {}, {}, prefix=P) }}
+{{ m.submit(P ~ '.reset_password', 'Reset Password', leads_to=[P ~ '[mode=edit]'], cls='btn') }}
+{% endcall %}
+<h3>Account status</h3>
+<p>This account is currently <b>{{ 'active' if edit_user.active else 'inactive' }}</b>.
+{% if edit_user.id != user().id %}{{ m.action(P ~ '.toggle_active', 'Deactivate' if edit_user.active else 'Activate', url_for('admin.user_toggle_active', user_id=edit_user.id), leads_to=[P ~ '[mode=edit]'], confirm=('Deactivate' if edit_user.active else 'Activate') ~ ' this account?') }}{% else %}<span class="{{ mut.attr_class('muted') }}">(you cannot deactivate your own account)</span>{% endif %}</p>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,46 @@
+{% extends 'base.html' %}
+{% set title = 'Shipment ' ~ shipment.shipment_no %}
+{% set P = 'shipments.detail' %}
+{% set ST = shipment.status %}
+{% set here = P ~ '[status=' ~ ST ~ ']' %}
+{% set durl = url_for('shipments.detail', shipment_id=shipment.id) %}
+
+{% macro actions() %}
+<div class="{{ mut.attr_class('action-bar') }}">
+{% if ST == 'Planned' and can('shipments.edit') %}{{ m.link(P ~ '.mark_shipped', 'Mark Shipped', url_for('shipments.detail', shipment_id=shipment.id, modal='mark_shipped'), leads_to=[P ~ '[status=Planned,modal=mark_shipped]'], cls='btn') }}{% endif %}
+{% if ST == 'Shipped' and can('shipments.edit') %}{{ m.action(P ~ '.mark_delivered', 'Mark Delivered', url_for('shipments.deliver', shipment_id=shipment.id), leads_to=[P ~ '[status=Delivered]']) }}{% endif %}
+{{ m.link(P ~ '.order', 'View Order', url_for('orders.detail', order_id=order.id), leads_to=['orders.detail'], cls='btn') }}
+</div>
+{% endmacro %}
+
+{% block content %}
+<div class="{{ mut.attr_class('subhead') }}">{{ m.badge(ST) }} {{ shipment.carrier }}{% if shipment.tracking_no %} &middot; tracking {{ shipment.tracking_no }}{% endif %}</div>
+{% if mut.action_bar_position() == 'top' %}{{ actions() }}{% endif %}
+<table class="{{ mut.attr_class('two-col') }}"><tr><td>
+{{ m.kv([('Shipment No.', shipment.shipment_no), ('Status', shipment.status), ('Carrier', shipment.carrier), ('Tracking No.', shipment.tracking_no or ''), ('Ship Date', shipment.ship_date|date_out), ('Created', shipment.created_at|datetime_out ~ (' by ' ~ creator.full_name if creator else '')), ('Notes', shipment.notes or '')]) }}
+</td><td>
+<h3>Order</h3>
+<p>{{ m.link(P ~ '.order_link', 'Order No.', url_for('orders.detail', order_id=order.id), leads_to=['orders.detail'], text=order.order_no) }} {{ m.badge(order.status) }}<br>{{ m.link(P ~ '.customer', 'Customer', url_for('customers.detail', customer_id=customer.id), leads_to=['customers.detail'], text=customer.customer_no ~ ' ' ~ customer.name) }}</p>
+<h3>Ship To</h3>
+<p>{% if ship_to %}{% if ship_to.label %}<b>{{ ship_to.label }}</b><br>{% endif %}{{ ship_to.line1 }}{% if ship_to.line2 %}, {{ ship_to.line2 }}{% endif %}<br>{{ ship_to.city }}, {{ ship_to.state }} {{ ship_to.postal_code }}, {{ ship_to.country }}{% else %}-{% endif %}</p>
+</td></tr></table>
+<h3>Lines</h3>
+<table class="{{ mut.attr_class('grid') }}">
+<thead><tr><th>#</th><th>{{ mut.label('Part No.') }}</th><th>{{ mut.label('Description') }}</th><th class="{{ mut.attr_class('num') }}">{{ mut.label('Qty') }}</th><th>{{ mut.label('UOM') }}</th></tr></thead>
+<tbody>{% for ln in lines %}<tr class="{{ mut.attr_class('odd' if loop.index is odd else 'even') }}"><td>{{ ln.line_no }}</td><td>{{ ln.part_no }}</td><td>{{ ln.description }}</td><td class="{{ mut.attr_class('num') }}">{{ ln.qty }}</td><td>{{ ln.uom }}</td></tr>{% endfor %}</tbody>
+</table>
+{% if mut.action_bar_position() == 'bottom' %}{{ actions() }}{% endif %}
+
+{% if modal == 'mark_shipped' %}
+{% call m.modal('Mark Shipment ' ~ shipment.shipment_no ~ ' as Shipped', durl, P ~ '.mark_shipped.close', here) %}
+{% call m.form('mark-shipped-form', url_for('shipments.ship', shipment_id=shipment.id)) %}
+{{ m.error_summary(modal_errors) }}
+{{ m.fields(ship_form, modal_values, modal_errors, prefix=P ~ '.mark_shipped') }}
+<div class="{{ mut.attr_class('btn-row') }}">
+{{ m.submit(P ~ '.mark_shipped.confirm', 'Mark Shipped', leads_to=[P ~ '[status=Shipped]'], invalid_to=[P ~ '[status=Planned,modal=mark_shipped]']) }}
+{{ m.link(P ~ '.mark_shipped.cancel', 'Cancel', durl, leads_to=[here], cls='btn') }}
+</div>
+{% endcall %}
+{% endcall %}
+{% endif %}
+{% endblock %}

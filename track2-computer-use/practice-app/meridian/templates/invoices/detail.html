@@ -1,0 +1,60 @@
+{% extends 'base.html' %}
+{% set title = 'Invoice ' ~ invoice.invoice_no %}
+{% set P = 'invoices.detail' %}
+{% set ST = invoice.status %}
+{% set here = P ~ '[status=' ~ ST ~ ']' %}
+{% set durl = url_for('invoices.detail', invoice_id=invoice.id) %}
+
+{% macro actions() %}
+<div class="{{ mut.attr_class('action-bar') }}">
+{% if ST in ('Open', 'Partially Paid') and can('invoices.edit') %}{{ m.link(P ~ '.record_payment', 'Record Payment', url_for('invoices.detail', invoice_id=invoice.id, modal='record_payment'), leads_to=[P ~ '[status=' ~ ST ~ ',modal=record_payment]'], cls='btn') }}{% endif %}
+{% if ST == 'Open' and not has_payments and can('invoices.edit') %}{{ m.link(P ~ '.void', 'Void Invoice', url_for('invoices.detail', invoice_id=invoice.id, modal='void'), leads_to=[P ~ '[status=Open,modal=void]'], cls='btn') }}{% endif %}
+{{ m.link(P ~ '.order', 'View Order', url_for('orders.detail', order_id=order.id), leads_to=['orders.detail'], cls='btn') }}
+</div>
+{% endmacro %}
+
+{% block content %}
+<div class="{{ mut.attr_class('subhead') }}">{{ m.badge(ST) }}{% if overdue %} <span class="{{ mut.attr_class('warn-text') }}">OVERDUE</span>{% endif %}{% if invoice.void_reason %} &middot; Void reason: {{ invoice.void_reason }}{% endif %}</div>
+{% if mut.action_bar_position() == 'top' %}{{ actions() }}{% endif %}
+<table class="{{ mut.attr_class('two-col') }}"><tr><td>
+{{ m.kv([('Invoice No.', invoice.invoice_no), ('Status', invoice.status), ('Issue Date', invoice.issue_date|date_out), ('Due Date', invoice.due_date|date_out), ('Amount', invoice.amount|money), ('Balance', invoice.balance|money), ('Created', invoice.created_at|datetime_out)]) }}
+</td><td>
+<h3>Customer</h3>
+<p>{{ m.link(P ~ '.customer', 'Customer', url_for('customers.detail', customer_id=customer.id), leads_to=['customers.detail'], text=customer.customer_no ~ ' ' ~ customer.name) }}<br>{{ customer.payment_terms }}</p>
+<h3>Order</h3>
+<p>{{ m.link(P ~ '.order_link', 'Order No.', url_for('orders.detail', order_id=order.id), leads_to=['orders.detail'], text=order.order_no) }} {{ m.badge(order.status) }}</p>
+</td></tr></table>
+<h3>Payments</h3>
+<table class="{{ mut.attr_class('grid') }}">
+<thead><tr><th>{{ mut.label('Paid On') }}</th><th class="{{ mut.attr_class('num') }}">{{ mut.label('Amount') }}</th><th>{{ mut.label('Method') }}</th><th>{{ mut.label('Reference') }}</th><th>{{ mut.label('Recorded by') }}</th></tr></thead>
+<tbody>{% for p in payments %}<tr class="{{ mut.attr_class('odd' if loop.index is odd else 'even') }}"><td>{{ p.paid_on|date_out }}</td><td class="{{ mut.attr_class('num') }}">{{ p.amount|money }}</td><td>{{ p.method }}</td><td>{{ p.reference or '' }}</td><td>{{ p.recorded }}</td></tr>
+{% else %}<tr><td colspan="5" class="{{ mut.attr_class('empty') }}">No payments recorded.</td></tr>{% endfor %}</tbody>
+</table>
+{% if mut.action_bar_position() == 'bottom' %}{{ actions() }}{% endif %}
+
+{% if modal == 'record_payment' %}
+{% call m.modal('Record Payment - ' ~ invoice.invoice_no, durl, P ~ '.record_payment.close', here) %}
+{% call m.form('payment-form', url_for('invoices.record_payment', invoice_id=invoice.id)) %}
+{{ m.error_summary(modal_errors) }}
+<p>Balance due: <b>{{ invoice.balance|money }}</b></p>
+{{ m.fields(payment_form, modal_values, modal_errors, prefix=P ~ '.record_payment') }}
+<div class="{{ mut.attr_class('btn-row') }}">
+{{ m.submit(P ~ '.record_payment.confirm', 'Record Payment', leads_to=[P ~ '[status=Partially Paid]', P ~ '[status=Paid]'], invalid_to=[P ~ '[status=' ~ ST ~ ',modal=record_payment]']) }}
+{{ m.link(P ~ '.record_payment.cancel', 'Cancel', durl, leads_to=[here], cls='btn') }}
+</div>
+{% endcall %}
+{% endcall %}
+{% elif modal == 'void' %}
+{% call m.modal('Void Invoice ' ~ invoice.invoice_no, durl, P ~ '.void.close', here) %}
+{% call m.form('void-form', url_for('invoices.void', invoice_id=invoice.id)) %}
+{{ m.error_summary(modal_errors) }}
+<p>Voiding returns order {{ order.order_no }} to Shipped so a new invoice can be created.</p>
+{{ m.fields(void_form, modal_values, modal_errors, prefix=P ~ '.void') }}
+<div class="{{ mut.attr_class('btn-row') }}">
+{{ m.submit(P ~ '.void.confirm', 'Void Invoice', leads_to=[P ~ '[status=Void]'], invalid_to=[P ~ '[status=Open,modal=void]']) }}
+{{ m.link(P ~ '.void.cancel', 'Cancel', durl, leads_to=[here], cls='btn') }}
+</div>
+{% endcall %}
+{% endcall %}
+{% endif %}
+{% endblock %}

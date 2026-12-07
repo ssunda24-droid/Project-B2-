@@ -1,0 +1,21 @@
+{% extends 'bare.html' %}
+{% set title = 'Sign In' %}
+{% block content %}
+<div class="{{ mut.attr_class('login-box') }}">
+<h1>{{ app_name }}</h1>
+<p class="{{ mut.attr_class('muted') }}">Internal use only. Sign in with your Meridian account.</p>
+{% if expired %}<div class="{{ mut.attr_class('flash warn') }}">Your session has expired. Please sign in again.</div>{% endif %}
+{% if error %}<div class="{{ mut.attr_class('error-box') }}">{{ error }}</div>{% endif %}
+{% call m.form('login-form', url_for('auth.login'), method='post', autocomplete=False) %}
+{% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+<table class="{{ mut.attr_class('form-grid') }}">
+{% set e = el('auth.login.username', 'text', 'Username', input_name='username', required=True) %}
+<tr><th>{{ m.label_tag(e, {'required': True}) }}</th><td><input type="text" id="{{ e.dom_id }}" name="{{ e.input_name }}" value="{{ username }}" size="24"{{ e.attrs }}></td></tr>
+{% set p = el('auth.login.password', 'password', 'Password', input_name='password', required=True) %}
+<tr><th>{{ m.label_tag(p, {'required': True}) }}</th><td><input type="password" id="{{ p.dom_id }}" name="{{ p.input_name }}" size="24"{{ p.attrs }}></td></tr>
+<tr><th></th><td>{{ m.submit('auth.login.submit', 'Sign In', leads_to=['dashboard'], invalid_to=['auth.login[error]'], mutating=False) }}</td></tr>
+</table>
+{% endcall %}
+<p class="{{ mut.attr_class('muted small') }}">Seeded accounts: admin/admin123, sales1/sales123, mgr1/mgr123, wh1/wh123, svc1/svc123, viewer/view123</p>
+</div>
+{% endblock %}

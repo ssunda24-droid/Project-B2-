@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "uncc-kit/track2/results.schema.json",
+  "title": "One task run record (a line of runs.jsonl)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["run_id", "batch", "task_id", "category", "tier", "agent", "profile", "sim_seed", "run_idx", "status", "duration_s", "checks", "invariants_ok", "started_at"],
+  "properties": {
+    "run_id": {"type": "string"},
+    "batch": {"type": "string"},
+    "task_id": {"type": "string"},
+    "category": {"type": "string"},
+    "tier": {"type": "string"},
+    "agent": {"type": "string", "description": "the agent command as given"},
+    "profile": {"type": "string"},
+    "sim_seed": {"type": "integer"},
+    "sim_state_hash": {"type": ["string", "null"]},
+    "run_idx": {"type": "integer", "minimum": 0},
+    "status": {"enum": ["pass", "fail", "error", "timeout"]},
+    "duration_s": {"type": "number"},
+    "started_at": {"type": "string"},
+    "checks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["name", "passed"],
+        "properties": {
+          "name": {"type": "string"},
+          "passed": {"type": "boolean"},
+          "expected": {},
+          "actual": {},
+          "detail": {"type": "string"}
+        }
+      }
+    },
+    "invariants_ok": {"type": "boolean"},
+    "invariant_violations": {"type": "array", "items": {"type": "string"}},
+    "agent_report": {
+      "type": ["object", "null"],
+      "properties": {
+        "actions": {"type": "integer"},
+        "llm_calls": {"type": "integer"},
+        "llm_steps": {"type": "integer"},
+        "scripted_steps": {"type": "integer"},
+        "model": {"type": "string"},
+        "cost_usd": {"type": "number"},
+        "notes": {"type": "string"}
+      }
+    },
+    "artifacts": {"type": "object", "additionalProperties": {"type": "string"}},
+    "error": {"type": ["string", "null"]}
+  }
+}

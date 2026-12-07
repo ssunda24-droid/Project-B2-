@@ -1,0 +1,16 @@
+{% extends 'bare.html' %}
+{% set title = 'Sales by Region results' %}
+{% set P = 'reports.frame.sales_by_region' %}
+{% block content %}
+<div class="{{ mut.attr_class('report-frame-body') }}">
+<p class="{{ mut.attr_class('muted') }}">Orders (excluding Draft and Cancelled) from {{ d_from|date_out }} to {{ d_to|date_out }}{% if region %}, region {{ region }}{% endif %}.</p>
+<table class="{{ mut.attr_class('grid') }}">
+<thead><tr><th>Region</th><th class="{{ mut.attr_class('num') }}">Orders</th><th class="{{ mut.attr_class('num') }}">Customers</th><th class="{{ mut.attr_class('num') }}">Total</th></tr></thead>
+<tbody>
+{% for r in rows %}<tr class="{{ mut.attr_class('odd' if loop.index is odd else 'even') }}"><td>{{ m.row_link(P ~ '.region.orders', 'Region', url_for('orders.list_', **{'from': d_from|date_out, 'to': d_to|date_out}), leads_to=['orders.list'], text=r.region) }}</td><td class="{{ mut.attr_class('num') }}">{{ r.orders }}</td><td class="{{ mut.attr_class('num') }}">{{ r.customers }}</td><td class="{{ mut.attr_class('num') }}">{{ r.total|money }}</td></tr>
+{% else %}<tr><td colspan="4" class="{{ mut.attr_class('empty') }}">No orders in this range.</td></tr>{% endfor %}
+</tbody>
+<tfoot><tr><th>Total</th><th></th><th></th><th class="{{ mut.attr_class('num') }}">{{ grand|money }}</th></tr></tfoot>
+</table>
+</div>
+{% endblock %}

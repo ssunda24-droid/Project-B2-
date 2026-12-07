@@ -1,0 +1,15 @@
+{% extends 'base.html' %}
+{% set title = 'New Invoice for ' ~ order.order_no %}
+{% set P = 'invoices.new' %}
+{% block content %}
+{{ m.error_summary(errors) }}
+{% call m.form(spec.id, request.path) %}
+{{ m.kv([('Order', order.order_no), ('Customer', customer.customer_no ~ ' ' ~ customer.name), ('Payment Terms', customer.payment_terms), ('Amount', order.total|money), ('Due Date (preview)', preview_due|date_out if preview_due else '(enter a valid issue date)')]) }}
+{{ m.fields(spec, values, errors, prefix=P) }}
+<div class="{{ mut.attr_class('btn-row') }}">
+{{ m.submit(P ~ '.create', spec.submit_label, leads_to=['invoices.detail[status=Open]'], invalid_to=[P ~ '[validation=error]']) }}
+{{ m.link(P ~ '.cancel', 'Cancel', url_for('orders.detail', order_id=order.id), leads_to=['orders.detail[status=Shipped]'], cls='btn') }}
+<span class="{{ mut.attr_class('req-note') }}">* required</span>
+</div>
+{% endcall %}
+{% endblock %}

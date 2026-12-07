@@ -1,0 +1,168 @@
+{# Every interactive element goes through el() (ui/collector.py): mutator + collector + data-mid. #}
+
+{# ---------------------------------------------------------------- forms ---- #}
+{% macro form(id, action, method='post', wiz=None, cls='', attrs='', autocomplete=True) -%}
+{{ form_begin(id, method) }}<form id="{{ mut.attr_id('form:' ~ id) }}" class="{{ mut.attr_class('form ' ~ cls) }}" method="{{ method }}" action="{{ action }}"{% if attrs %} {{ attrs|safe }}{% endif %}{% if not autocomplete %} autocomplete="off"{% endif %}>
+{%- if method|lower == 'post' %}
+<input type="hidden" name="_csrf" value="{{ csrf_token() }}"><input type="hidden" name="_ft" value="{{ new_form_token() }}">
+{%- if wiz %}<input type="hidden" name="_wiz" value="{{ wiz }}">{% endif %}
+{%- endif %}
+{{ caller() }}
+</form>{{ form_end() }}
+{%- endmacro %}
+
+{% macro label_tag(e, f) -%}
+{%- set detached = mut.labels_detached() -%}
+{%- set text -%}{{ e.name }}{% if f.required %} <span class="{{ mut.attr_class('req') }}">*</span>{% endif %}{%- endset -%}
+{%- if detached == 'span' %}<span class="{{ mut.attr_class('lbl') }}">{{ text }}</span>
+{%- elif detached == 'no_for' %}<label>{{ text }}</label>
+{%- else %}<label for="{{ e.dom_id }}">{{ text }}</label>{% endif -%}
+{%- endmacro %}
+
+{% macro control(e, f, value) -%}
+{%- if f.type == 'textarea' -%}
+<textarea id="{{ e.dom_id }}" name="{{ e.input_name }}" rows="{{ f.rows }}" cols="{{ f.cols }}"{{ e.attrs }}>{{ value if value is not none else '' }}</textarea>
+{%- elif f.type == 'select' -%}
+<select id="{{ e.dom_id }}" name="{{ e.input_name }}"{% if f.autosubmit %} data-autosubmit="1"{% endif %}{{ e.attrs }}>
+{%- if f.placeholder is not none %}<option value="">{{ f.placeholder }}</option>{% endif -%}
+{%- for v, l in e.options %}<option value="{{ v }}"{% if value is not none and (v|string) == (value|string) %} selected{% endif %}>{{ l }}</option>{% endfor -%}
+</select>
+{%- elif f.type == 'checkbox' -%}
+<input type="checkbox" id="{{ e.dom_id }}" name="{{ e.input_name }}" value="1"{% if value %} checked{% endif %}{{ e.attrs }}>
+{%- elif f.type == 'radio' -%}
+{%- for v, l in e.options %}<label class="{{ mut.attr_class('radio') }}"><input type="radio" name="{{ e.input_name }}" value="{{ v }}"{% if loop.first %} id="{{ e.dom_id }}"{{ e.attrs }}{% endif %}{% if value is not none and (v|string) == (value|string) %} checked{% endif %}> {{ l }}</label> {% endfor -%}
+{%- elif f.type == 'password' -%}
+<input type="password" id="{{ e.dom_id }}" name="{{ e.input_name }}" size="{{ f.size or 30 }}" autocomplete="off"{{ e.attrs }}>
+{%- elif f.type == 'currency' -%}
+<input type="text" id="{{ e.dom_id }}" name="{{ e.input_name }}" value="{{ value if value is not none else '' }}" size="{{ f.size or 14 }}" class="{{ mut.attr_class('money') }}" placeholder="$0.00"{{ e.attrs }}>
+{%- elif f.type == 'date' -%}
+<input type="text" id="{{ e.dom_id }}" name="{{ e.input_name }}" value="{{ value if value is not none else '' }}" size="{{ f.size or 12 }}" placeholder="MM/DD/YYYY"{{ e.attrs }}>
+{%- else -%}
+<input type="text" id="{{ e.dom_id }}" name="{{ e.input_name }}" value="{{ value if value is not none else '' }}" size="{{ f.size or 40 }}"{% if f.maxlength %} maxlength="{{ f.maxlength }}"{% endif %}{% if f.readonly %} readonly{% endif %}{{ e.attrs }}>
+{%- endif -%}
+{%- endmacro %}
+
+{% macro field(f, value=None, error=None, prefix=None, opts=None) -%}
+{%- set options = opts if opts is not none else f.options -%}
+{%- set e = el((prefix or page_id()) ~ '.' ~ f.name, f.kind, f.label, input_name=f.name, required=f.required, options=options, leads_to=f.leads_to, action=('select' if f.autosubmit else none)) -%}
+<tr class="{{ mut.attr_class('fld') }}{% if error %} {{ mut.attr_class('has-error') }}{% endif %}">
+<th>{{ label_tag(e, f) }}</th>
+<td>{{ control(e, f, value) }}{% if error %} <span class="{{ mut.attr_class('err') }}">{{ error }}</span>{% endif %}{% if f.help %} <span class="{{ mut.attr_class('hint') }}">{{ f.help }}</span>{% endif %}</td>
+</tr>
+{%- endmacro %}
+
+{% macro fields(spec, values={}, errors={}, prefix=None, opts={}, skip=[]) -%}
+<table class="{{ mut.attr_class('form-grid') }}">
+{%- for f in mut.order('form:' ~ spec.id, spec.fields) if f.name not in skip %}
+{{ field(f, values.get(f.name), errors.get(f.name), prefix, opts.get(f.name)) }}
+{%- endfor %}
+</table>
+{%- endmacro %}
+
+{% macro error_summary(errors) -%}
+{%- if errors %}<div class="{{ mut.attr_class('error-box') }}"><b>Please correct the following:</b><ul>{% for k, msg in errors.items() %}<li>{{ msg }}</li>{% endfor %}</ul></div>{% endif -%}
+{%- endmacro %}
+
+{# ------------------------------------------------------- links & buttons ---- #}
+{% macro link(mid, label, href, leads_to=None, cls='', target=None, kind='link', mutating=False, text=None, title=None) -%}
+{%- set e = el(mid, kind, label, leads_to=leads_to, mutating=mutating) -%}
+<a href="{{ href }}" id="{{ e.dom_id }}"{% if cls %} class="{{ mut.attr_class(cls) }}"{% endif %}{% if target %} target="{{ target }}"{% endif %}{% if title %} title="{{ title }}"{% endif %}{% if cls == 'modal-close' %} data-modal-close{% endif %}{{ e.attrs }}>{{ text if text is not none else e.name }}</a>
+{%- endmacro %}
+
+{% macro submit(mid, label, leads_to=None, invalid_to=None, mutating=True, cls='btn primary', name=None, value=None, kind='submit', disabled=False) -%}
+{%- set e = el(mid, kind, label, leads_to=leads_to, invalid_to=invalid_to, mutating=mutating) -%}
+<button type="submit" id="{{ e.dom_id }}" class="{{ mut.attr_class(cls) }}"{% if name %} name="{{ name }}" value="{{ value }}"{% endif %}{% if disabled %} disabled{% endif %}{{ e.attrs }}>{{ e.name }}</button>
+{%- endmacro %}
+
+{% macro action(mid, label, url, leads_to=None, mutating=True, confirm=None, hidden={}, cls='btn', kind='submit', invalid_to=None, per_row=False) -%}
+{{ form_begin(mid, 'post') }}<form method="post" action="{{ url }}" class="{{ mut.attr_class('inline') }}"{% if confirm %} data-confirm="{{ confirm }}"{% endif %}>
+<input type="hidden" name="_csrf" value="{{ csrf_token() }}"><input type="hidden" name="_ft" value="{{ new_form_token() }}">
+{%- for k, v in hidden.items() %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor -%}
+{%- set e = el(mid, kind, label, leads_to=leads_to, invalid_to=invalid_to, mutating=mutating, per_row=per_row) -%}
+<button type="submit"{% if not per_row %} id="{{ e.dom_id }}"{% endif %} class="{{ mut.attr_class(cls) }}"{{ e.attrs }}>{{ e.name }}</button>
+{%- if confirm %}{% set d = el(mid ~ '.confirm', 'dialog-native', confirm, mutating=False, per_row=per_row) %}{% if d.attrs %}<span hidden data-native-dialog="confirm"{{ d.attrs }}></span>{% endif %}{% endif -%}
+</form>{{ form_end() }}
+{%- endmacro %}
+
+{% macro row_link(mid, label, href, leads_to=None, text=None, cls='') -%}
+{%- set e = el(mid, 'row-action', label, leads_to=leads_to, per_row=True) -%}
+<a href="{{ href }}"{% if cls %} class="{{ mut.attr_class(cls) }}"{% endif %}{{ e.attrs }}>{{ text if text is not none else e.name }}</a>
+{%- endmacro %}
+
+{% macro tab(mid, label, href, active=False, leads_to=None) -%}
+{%- set e = el(mid, 'tab', label, leads_to=leads_to) -%}
+<a href="{{ href }}" role="tab" class="{{ mut.attr_class('tab') }}{% if active %} {{ mut.attr_class('active') }}{% endif %}"{{ e.attrs }}>{{ e.name }}</a>
+{%- endmacro %}
+
+{% macro menu(mid, label) -%}
+{%- set e = el(mid, 'menu', label) -%}
+<span class="{{ mut.attr_class('menu-label') }}" id="{{ e.dom_id }}"{{ e.attrs }}>{{ e.name }} &#9662;</span>
+{%- endmacro %}
+
+{# ---------------------------------------------------------------- lists ---- #}
+{% macro filter_bar(spec, page_id, args, opts={}) -%}
+{% call form(spec.id ~ '-filters', request.path, method='get', cls='filters') %}
+<table class="{{ mut.attr_class('filter-grid') }}"><tr>
+{%- for f in spec.filters %}
+{%- set e = el(page_id ~ '.filter.' ~ f.name, f.kind, f.label, input_name=f.name, options=(opts.get(f.name) if opts.get(f.name) is not none else f.options), leads_to=[page_id], action=('select' if f.autosubmit else none)) -%}
+<td>{{ label_tag(e, f) }} {{ control(e, f, args.get(f.name)) }}</td>
+{%- endfor %}
+<td>{{ submit(page_id ~ '.filter.apply', 'Filter', leads_to=[page_id], mutating=False, cls='btn') }} {{ link(page_id ~ '.filter.reset', 'Reset', request.path, leads_to=[page_id]) }}</td>
+</tr></table>
+{% endcall %}
+{%- endmacro %}
+
+{% macro table_head(spec, page_id, sort, dir, cols) -%}
+<tr>{% for c in cols %}<th{% if c.align %} class="{{ mut.attr_class(c.align) }}"{% endif %}>{% if c.sortable %}{{ link(page_id ~ '.sort.' ~ c.key, c.label, sort_url(c.key, sort, dir), leads_to=[page_id], cls=('sorted-' ~ dir) if sort == c.key else '') }}{% else %}{{ mut.label(c.label) }}{% endif %}</th>{% endfor %}</tr>
+{%- endmacro %}
+
+{% macro cell(c, row, page_id) -%}
+{%- set v = row[c.key] -%}
+{%- if c.link_endpoint -%}
+{{ row_link(page_id ~ '.row.' ~ c.link_mid, c.label, url_for(c.link_endpoint, **{c.link_param: row[c.link_key]}), leads_to=([c.leads_to] if c.leads_to else none), text=fmt(v, c.fmt)) }}
+{%- elif c.fmt == 'status' -%}<span class="{{ mut.attr_class('badge ' ~ status_class(v)) }}">{{ v }}</span>
+{%- else -%}{{ fmt(v, c.fmt) }}{%- endif -%}
+{%- endmacro %}
+
+{% macro data_table(spec, page_id, rows, sort, dir, empty_text='No records match your filters.') -%}
+{%- set cols = mut.order('table:' ~ spec.id, spec.columns) -%}
+<table class="{{ mut.attr_class('grid') }}" id="{{ mut.attr_id('table:' ~ spec.id) }}">
+<thead>{{ table_head(spec, page_id, sort, dir, cols) }}</thead>
+<tbody>
+{%- for row in rows %}
+<tr class="{{ mut.attr_class('odd' if loop.index is odd else 'even') }}">{% for c in cols %}<td{% if c.align %} class="{{ mut.attr_class(c.align) }}"{% endif %}>{{ cell(c, row, page_id) }}</td>{% endfor %}</tr>
+{%- else %}
+<tr><td colspan="{{ cols|length }}" class="{{ mut.attr_class('empty') }}">{{ empty_text }}</td></tr>
+{%- endfor %}
+</tbody>
+</table>
+{%- endmacro %}
+
+{% macro pager(page_id, pg) -%}
+<div class="{{ mut.attr_class('pager') }}">
+<span>Page {{ pg.page }} of {{ pg.pages }}</span>
+{{ link(page_id ~ '.page.prev', 'Previous page', pg.prev_url, leads_to=[page_id], cls='pg', text='‹') }}
+{{ link(page_id ~ '.page.next', 'Next page', pg.next_url, leads_to=[page_id], cls='pg', text='›') }}
+{{ form_begin(page_id ~ '.per_page', 'get') }}<form method="get" action="{{ pg.base_url }}" class="{{ mut.attr_class('inline') }}">
+{%- for k, v in pg.keep_args %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor -%}
+{%- set e = el(page_id ~ '.per_page', 'select', 'Show', input_name='per_page', options=[('10','10'),('25','25'),('50','50')], leads_to=[page_id], action='select') -%}
+{{ label_tag(e, {'required': False}) }} <select name="per_page" id="{{ e.dom_id }}" data-autosubmit="1"{{ e.attrs }}>{% for v, l in e.options %}<option value="{{ v }}"{% if v|int == pg.per_page %} selected{% endif %}>{{ l }}</option>{% endfor %}</select>
+</form>{{ form_end() }}
+<span class="{{ mut.attr_class('count') }}">{{ pg.total }} record{{ '' if pg.total == 1 else 's' }}</span>
+</div>
+{%- endmacro %}
+
+{# --------------------------------------------------------------- modals ---- #}
+{% macro modal(title, close_href, close_mid, page_id) -%}
+<div class="{{ mut.attr_class('modal-backdrop') }}"></div>
+<div class="{{ mut.attr_class('modal') }}" role="dialog" aria-label="{{ title }}" id="{{ mut.attr_id('modal') }}" data-modal>
+<div class="{{ mut.attr_class('modal-title') }}">{{ title }} {{ link(close_mid, 'Close', close_href, leads_to=[page_id], cls='modal-close', text='×', title='Close') }}</div>
+<div class="{{ mut.attr_class('modal-body') }}" data-modal-body>{{ caller() }}</div>
+</div>
+{%- endmacro %}
+
+{% macro badge(status) -%}<span class="{{ mut.attr_class('badge ' ~ status_class(status)) }}">{{ status }}</span>{%- endmacro %}
+
+{% macro kv(rows) -%}
+<table class="{{ mut.attr_class('kv') }}">{% for k, v in rows %}<tr><th>{{ k }}</th><td>{{ v }}</td></tr>{% endfor %}</table>
+{%- endmacro %}

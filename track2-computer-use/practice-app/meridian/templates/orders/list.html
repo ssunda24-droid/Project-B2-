@@ -1,0 +1,11 @@
+{% extends 'base.html' %}
+{% set title = 'Orders' %}
+{% set P = 'orders.list' %}
+{% block content %}
+<div class="{{ mut.attr_class('toolbar') }}">
+{% if can('orders.edit') %}{{ m.link(P ~ '.new', 'New Order', url_for('orders.wizard_step1'), leads_to=['orders.wizard.step1[customer=unselected]'], cls='btn primary') }}{% endif %}
+</div>
+{{ m.filter_bar(spec, P, args) }}
+{{ m.data_table(spec, P, rows, sort, dir, empty_text='No orders match your filters.') }}
+{{ m.pager(P, pg) }}
+{% endblock %}

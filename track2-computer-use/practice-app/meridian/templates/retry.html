@@ -1,0 +1,12 @@
+{% extends 'base.html' %}
+{% set title = 'Temporary Error' %}
+{% block content %}
+<div class="{{ mut.attr_class('error-box') }}">
+<b>The server could not process your request right now.</b>
+<p>Nothing was saved. Click Retry to submit the same information again.</p>
+</div>
+<form method="post" action="{{ request.path }}" class="{{ mut.attr_class('inline') }}">
+{% for k, v in fields %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}
+<button type="submit" class="{{ mut.attr_class('btn primary') }}">Retry</button>
+</form>
+{% endblock %}

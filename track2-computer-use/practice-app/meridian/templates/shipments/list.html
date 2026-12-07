@@ -1,0 +1,9 @@
+{% extends 'base.html' %}
+{% set title = 'Shipments' %}
+{% set P = 'shipments.list' %}
+{% block content %}
+<p class="{{ mut.attr_class('muted') }}">Shipments are created from an Approved or Picking order (open the order and choose New Shipment).</p>
+{{ m.filter_bar(spec, P, args) }}
+{{ m.data_table(spec, P, rows, sort, dir, empty_text='No shipments match your filters.') }}
+{{ m.pager(P, pg) }}
+{% endblock %}

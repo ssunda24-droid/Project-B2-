@@ -1,0 +1,30 @@
+{% extends 'base.html' %}
+{% set title = 'New Order - Step 3 of 3: Review' %}
+{% set P = 'orders.wizard.step3' %}
+{% block content %}
+<div class="{{ mut.attr_class('wizard-steps') }}"><span class="{{ mut.attr_class('step') }}">1. Customer</span><span class="{{ mut.attr_class('step') }}">2. Lines</span><span class="{{ mut.attr_class('step current') }}">3. Review</span></div>
+{{ m.error_summary(errors) }}
+<table class="{{ mut.attr_class('two-col') }}"><tr><td>
+<h3>Customer</h3>
+<p><b>{{ customer.customer_no }} {{ customer.name }}</b><br>{{ customer.payment_terms }} &middot; {{ customer.region }}</p>
+<h3>Contact</h3>
+<p>{% if contact %}{{ contact.first_name }} {{ contact.last_name }}{% else %}<span class="{{ mut.attr_class('muted') }}">None</span>{% endif %}</p>
+<h3>Ship To</h3>
+<p>{% if ship_to.label %}<b>{{ ship_to.label }}</b><br>{% endif %}{{ ship_to.line1 }}{% if ship_to.line2 %}, {{ ship_to.line2 }}{% endif %}<br>{{ ship_to.city }}, {{ ship_to.state }} {{ ship_to.postal_code }}, {{ ship_to.country }}</p>
+</td><td>
+<h3>Lines</h3>
+<table class="{{ mut.attr_class('grid') }}">
+<thead><tr><th>#</th><th>{{ mut.label('Part No.') }}</th><th class="{{ mut.attr_class('num') }}">{{ mut.label('Qty') }}</th><th class="{{ mut.attr_class('num') }}">{{ mut.label('Unit Price') }}</th><th class="{{ mut.attr_class('num') }}">{{ mut.label('Line Total') }}</th></tr></thead>
+<tbody>{% for ln in draft.lines %}<tr class="{{ mut.attr_class('odd' if loop.index is odd else 'even') }}"><td>{{ loop.index }}</td><td>{{ ln.part_no }}</td><td class="{{ mut.attr_class('num') }}">{{ ln.qty }}</td><td class="{{ mut.attr_class('num') }}">{{ ln.unit_price|money }}</td><td class="{{ mut.attr_class('num') }}">{{ ln.line_total|money }}</td></tr>{% endfor %}</tbody>
+</table>
+<p class="{{ mut.attr_class('num') }}">Subtotal {{ subtotal|money }} &middot; Tax ({{ '%g'|format(tax_rate * 100) }}%) {{ tax|money }} &middot; <b>Total {{ total|money }}</b></p>
+</td></tr></table>
+{% call m.form('wizard-step3', url_for('orders.wizard_step3'), wiz=draft.token) %}
+{{ m.fields(spec, values, errors, prefix=P) }}
+<div class="{{ mut.attr_class('btn-row') }}">
+{{ m.submit(P ~ '.back', 'Back', leads_to=['orders.wizard.step2[lines=>0]'], mutating=False, cls='btn', name='_action', value='back') }}
+{{ m.submit(P ~ '.confirm', 'Confirm Order', leads_to=['orders.created'], invalid_to=[P ~ '[validation=error]'], name='_action', value='confirm') }}
+<span class="{{ mut.attr_class('hint') }}">The order is created as Draft; nothing is saved until you confirm.</span>
+</div>
+{% endcall %}
+{% endblock %}

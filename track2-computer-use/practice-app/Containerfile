@@ -1,0 +1,20 @@
+# Meridian Parts Desk - practice app (Podman / Docker)
+#   podman build -t meridian -f Containerfile .
+#   podman run -p 5050:5050 -p 127.0.0.1:5051:5051 meridian --control
+FROM docker.io/library/python:3.12-slim
+
+ENV PYTHONUNBUFFERED=1 \
+    PYTHONDONTWRITEBYTECODE=1 \
+    MERIDIAN_DATA_DIR=/data
+
+WORKDIR /app
+COPY pyproject.toml README.md ./
+COPY meridian ./meridian
+RUN pip install --no-cache-dir . && mkdir -p /data && meridian init
+
+EXPOSE 5050 5051
+VOLUME ["/data"]
+
+# Binds to all interfaces inside the container; publish 5051 on the loopback of the host only.
+ENTRYPOINT ["meridian", "run", "--host", "0.0.0.0", "--port", "5050", "--control-port", "5051"]
+CMD []

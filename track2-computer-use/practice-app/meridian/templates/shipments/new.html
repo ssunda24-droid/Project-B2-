@@ -1,0 +1,30 @@
+{% extends 'base.html' %}
+{% set title = 'New Shipment for ' ~ order.order_no %}
+{% set P = 'shipments.new' %}
+{% block content %}
+<p class="{{ mut.attr_class('muted') }}">Order {{ m.link(P ~ '.order', 'Order', url_for('orders.detail', order_id=order.id), leads_to=['orders.detail'], text=order.order_no) }} &middot; {{ customer.name }} &middot; {{ m.badge(order.status) }}</p>
+{{ m.error_summary(errors) }}
+{% call m.form(spec.id, request.path) %}
+<h3>Open lines</h3>
+<table class="{{ mut.attr_class('grid') }}">
+<thead><tr><th>{{ mut.label('Ship') }}</th><th>#</th><th>{{ mut.label('Part No.') }}</th><th>{{ mut.label('Description') }}</th><th class="{{ mut.attr_class('num') }}">{{ mut.label('Ordered') }}</th><th class="{{ mut.attr_class('num') }}">{{ mut.label('Shipped') }}</th><th class="{{ mut.attr_class('num') }}">{{ mut.label('Remaining') }}</th><th class="{{ mut.attr_class('num') }}">{{ mut.label('Qty') }}</th></tr></thead>
+<tbody>
+{% for ln in lines %}
+{% set cb = el(P ~ '.line.select', 'checkbox', 'Ship', input_name='line_' ~ ln.id, per_row=True) %}
+{% set qe = el(P ~ '.line.qty', 'text', 'Qty', input_name='qty_' ~ ln.id, per_row=True) %}
+<tr class="{{ mut.attr_class('odd' if loop.index is odd else 'even') }}{% if errors['qty_' ~ ln.id] %} {{ mut.attr_class('has-error') }}{% endif %}">
+<td><input type="checkbox" name="{{ cb.input_name }}" value="1"{% if selected[ln.id] is defined %} checked{% endif %}{{ cb.attrs }}></td>
+<td>{{ ln.line_no }}</td><td>{{ ln.part_no }}</td><td>{{ ln.description }}</td>
+<td class="{{ mut.attr_class('num') }}">{{ ln.qty }}</td><td class="{{ mut.attr_class('num') }}">{{ ln.qty_shipped }}</td><td class="{{ mut.attr_class('num') }}">{{ ln.remaining }}</td>
+<td class="{{ mut.attr_class('num') }}"><input type="text" name="{{ qe.input_name }}" value="{{ selected[ln.id] if selected[ln.id] is defined else ln.remaining }}" size="5"{{ qe.attrs }}>{% if errors['qty_' ~ ln.id] %}<br><span class="{{ mut.attr_class('err') }}">{{ errors['qty_' ~ ln.id] }}</span>{% endif %}</td>
+</tr>
+{% endfor %}
+</tbody></table>
+{{ m.fields(spec, values, errors, prefix=P) }}
+<div class="{{ mut.attr_class('btn-row') }}">
+{{ m.submit(P ~ '.create', spec.submit_label, leads_to=['shipments.detail[status=Planned]'], invalid_to=[P ~ '[validation=error]']) }}
+{{ m.link(P ~ '.cancel', 'Cancel', url_for('orders.detail', order_id=order.id), leads_to=['orders.detail'], cls='btn') }}
+<span class="{{ mut.attr_class('req-note') }}">* required</span>
+</div>
+{% endcall %}
+{% endblock %}

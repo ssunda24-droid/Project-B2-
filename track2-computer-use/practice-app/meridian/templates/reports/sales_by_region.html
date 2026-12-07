@@ -1,0 +1,23 @@
+{% extends 'base.html' %}
+{% set title = 'Sales by Region' %}
+{% set P = 'reports.sales_by_region' %}
+{% block content %}
+{{ m.error_summary(errors) }}
+{% call m.form(spec.id, url_for('reports.sales_by_region')) %}
+<table class="{{ mut.attr_class('filter-grid') }}"><tr>
+{% for f in mut.order('form:' ~ spec.id, spec.fields) %}
+{% set e = el(P ~ '.' ~ f.name, f.kind, f.label, input_name=f.name, required=f.required, options=f.options) %}
+<td>{{ m.label_tag(e, f) }} {{ m.control(e, f, values.get(f.name)) }}{% if errors.get(f.name) %} <span class="{{ mut.attr_class('err') }}">{{ errors.get(f.name) }}</span>{% endif %}</td>
+{% endfor %}
+<td>{{ m.submit(P ~ '.run', 'Run Report', leads_to=[P ~ '[results]'], invalid_to=[P], mutating=False) }}</td>
+</tr></table>
+{% endcall %}
+{% if frame_url %}
+<h3>Results</h3>
+<iframe class="{{ mut.attr_class('report-frame') }}" src="{{ frame_url }}" name="report-results" title="Sales by Region results"></iframe>
+<p class="{{ mut.attr_class('muted') }}">Results are shown in a frame. {{ m.link(P ~ '.open_frame', 'Open results in a new window', frame_url, leads_to=['reports.frame.sales_by_region'], target='_blank') }}</p>
+{% else %}
+<p class="{{ mut.attr_class('muted') }}">Choose a date range and run the report.</p>
+{% endif %}
+{{ m.link(P ~ '.back', 'All reports', url_for('reports.index'), leads_to=['reports.index']) }}
+{% endblock %}

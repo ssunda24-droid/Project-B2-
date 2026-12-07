@@ -1,0 +1,185 @@
+{
+  "meta": {
+    "generator": "tasks/inputs/gen_inputs.py",
+    "seed": 777,
+    "set": "public"
+  },
+  "tasks": {
+    "T-001": {
+      "contact": {
+        "first_name": "Jerome",
+        "last_name": "Griffin",
+        "title": "Site Supervisor",
+        "email": "jerome.griffin@ashford.example",
+        "phone": "336-555-1575"
+      }
+    },
+    "T-002": {
+      "address": {
+        "label": "Warehouse B",
+        "line1": "5607 Johnston Village",
+        "city": "Amandaton",
+        "state": "VA",
+        "postal_code": "15239"
+      }
+    },
+    "T-003": {
+      "note": {
+        "body": "Parts ETA confirmed with the warehouse."
+      }
+    },
+    "T-004": {
+      "part": {
+        "part_no": "RM-3498-J",
+        "description": "Relay Module 24 VDC, 8-channel",
+        "unit_price": 239.33,
+        "unit_price_text": "239.33",
+        "reorder_point": 8
+      }
+    },
+    "T-005": {
+      "ticket": {
+        "summary": "Chart recorder pen not moving",
+        "description": "Reported by site on 09/06/2026; intermittent since last maintenance window."
+      }
+    },
+    "T-006": {
+      "order": {
+        "po_number": "PO-53666",
+        "requested_date": "09/16/2026",
+        "requested_date_iso": "2026-09-16"
+      }
+    },
+    "T-007": {
+      "customer": {
+        "name": "Livingston Industrial Supply",
+        "region": "Midwest",
+        "credit_limit": 20600.0,
+        "credit_limit_text": "20,600.00"
+      },
+      "address": {
+        "line1": "4804 Guzman Wells",
+        "city": "North Heathermouth",
+        "state": "SC",
+        "postal_code": "45046"
+      }
+    },
+    "T-008": {
+      "order": {
+        "po_number": "PO-24045"
+      }
+    },
+    "T-009": {
+      "contact": {
+        "phone": "980-555-1398"
+      }
+    },
+    "T-010": {
+      "customer": {
+        "credit_limit": 66000.0,
+        "credit_limit_text": "66,000.00"
+      }
+    },
+    "T-011": {
+      "stock": {
+        "delta": 38,
+        "note": "Receipt against PO from vendor"
+      }
+    },
+    "T-013": {
+      "line": {
+        "qty": 22
+      }
+    },
+    "T-014": {
+      "settings": {
+        "rows_per_page": 50,
+        "banner_text": "Quarter-end close: no new orders after 5 pm Friday."
+      }
+    },
+    "T-015": {
+      "shipment": {
+        "carrier": "UPS",
+        "tracking_no": "1Z659J8137526538",
+        "ship_date": "09/06/2026",
+        "ship_date_iso": "2026-09-06"
+      }
+    },
+    "T-016": {
+      "payment": {
+        "method": "Wire",
+        "paid_on": "09/08/2026",
+        "paid_on_iso": "2026-09-08",
+        "reference": "CHK-674958"
+      }
+    },
+    "T-018": {
+      "shipment": {
+        "tracking_no": "1Z272A7181136636",
+        "ship_date": "09/06/2026",
+        "ship_date_iso": "2026-09-06"
+      }
+    },
+    "T-019": {
+      "payment": {
+        "amount": 486.03,
+        "amount_text": "486.03",
+        "method": "Wire",
+        "paid_on": "09/08/2026",
+        "paid_on_iso": "2026-09-08",
+        "reference": "REM-192752"
+      }
+    },
+    "T-020": {
+      "ticket": {
+        "resolution": "Replaced solenoid valve and tested cycling."
+      }
+    },
+    "T-021": {
+      "customer": {
+        "name": "Garcia Technical Services",
+        "region": "Northeast",
+        "credit_limit": 35000.0,
+        "credit_limit_text": "35,000.00"
+      },
+      "contact": {
+        "first_name": "Jody",
+        "last_name": "Mahoney",
+        "title": "Operations Lead",
+        "email": "jody.mahoney@garcia.example",
+        "phone": "828-555-1404"
+      },
+      "address": {
+        "line1": "3176 Mary Ports",
+        "city": "Justinview",
+        "state": "OH",
+        "postal_code": "32626"
+      }
+    },
+    "T-022": {
+      "hold": {
+        "reason": "Credit review pending"
+      }
+    },
+    "T-024": {
+      "hold": {
+        "reason": "Contract renewal outstanding"
+      }
+    },
+    "T-026": {
+      "payment": {
+        "amount": 344.33,
+        "amount_text": "344.33",
+        "method": "Wire",
+        "paid_on": "09/04/2026",
+        "paid_on_iso": "2026-09-04",
+        "reference": "WIRE-377553"
+      }
+    },
+    "T-030": {
+      "stock": {
+        "note": "Reversal of erroneous damage adjustment"
+      }
+    }
+  }
+}

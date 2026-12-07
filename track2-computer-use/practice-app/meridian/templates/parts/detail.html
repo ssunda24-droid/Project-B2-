@@ -1,0 +1,72 @@
+{% extends 'base.html' %}
+{% set title = part.part_no ~ ' ' ~ part.description %}
+{% set P = 'parts.detail' %}
+{% set ST = part.status %}
+{% set here = P ~ '[status=' ~ ST ~ ']' %}
+{% set durl = url_for('parts.detail', part_id=part.id) %}
+
+{% macro actions() %}
+<div class="{{ mut.attr_class('action-bar') }}">
+{% if can('parts.edit') %}{{ m.link(P ~ '.edit', 'Edit', url_for('parts.edit', part_id=part.id), leads_to=['parts.form[mode=edit]'], cls='btn') }}{% endif %}
+{% if can('parts.edit') and ST == 'Active' %}{{ m.link(P ~ '.adjust_stock', 'Adjust Stock', url_for('parts.detail', part_id=part.id, modal='adjust_stock'), leads_to=[P ~ '[status=Active,modal=adjust_stock]'], cls='btn') }}{% endif %}
+</div>
+{% endmacro %}
+
+{% block content %}
+<div class="{{ mut.attr_class('subhead') }}">{{ m.badge(ST) }} {{ category.parent }} &gt; {{ category.name }} &middot; {{ part.uom }} &middot; {{ part.unit_price|money }}{% if part.hazmat %} &middot; <span class="{{ mut.attr_class('warn-text') }}">HAZMAT</span>{% endif %}</div>
+{% if mut.action_bar_position() == 'top' %}{{ actions() }}{% endif %}
+<div class="{{ mut.attr_class('tabs') }}" role="tablist">
+{{ m.tab(P ~ '.tab.overview', 'Overview', durl, active=(tab == 'overview'), leads_to=[here]) }}
+{{ m.tab(P ~ '.tab.stock', 'Stock', url_for('parts.detail', part_id=part.id, tab='stock'), active=(tab == 'stock'), leads_to=[P ~ '[status=' ~ ST ~ ',tab=stock]']) }}
+{{ m.tab(P ~ '.tab.where-used', 'Where Used', url_for('parts.detail', part_id=part.id, tab='where-used'), active=(tab == 'where-used'), leads_to=[P ~ '[status=' ~ ST ~ ',tab=where-used]']) }}
+</div>
+<div class="{{ mut.attr_class('tab-body') }}">
+{% if tab == 'overview' %}
+{{ m.kv([('Part No.', part.part_no), ('Description', part.description), ('Category', category.parent ~ ' > ' ~ category.name), ('UOM', part.uom), ('Unit Price', part.unit_price|money), ('On Hand', part.on_hand_qty), ('Reorder Point', part.reorder_point), ('Status', part.status), ('Hazmat', 'Yes' if part.hazmat else 'No'), ('Created', part.created_at|datetime_out), ('Updated', part.updated_at|datetime_out)]) }}
+{% if superseded_by %}<p>Superseded by {{ m.link(P ~ '.superseded_by', 'Superseded By', url_for('parts.detail', part_id=superseded_by.id), leads_to=['parts.detail'], text=superseded_by.part_no ~ ' ' ~ superseded_by.description) }}</p>{% endif %}
+{% if part.on_hand_qty < part.reorder_point %}<p class="{{ mut.attr_class('warn-text') }}">Below reorder point.</p>{% endif %}
+{% elif tab == 'stock' %}
+<table class="{{ mut.attr_class('grid') }}">
+<thead><tr><th>{{ mut.label('Date') }}</th><th class="{{ mut.attr_class('num') }}">{{ mut.label('Delta') }}</th><th>{{ mut.label('Reason') }}</th><th>{{ mut.label('Note') }}</th><th>{{ mut.label('User') }}</th></tr></thead>
+<tbody>{% for a in adjustments %}<tr class="{{ mut.attr_class('odd' if loop.index is odd else 'even') }}"><td>{{ a.created_at|datetime_out }}</td><td class="{{ mut.attr_class('num') }}">{{ '%+d'|format(a.delta) }}</td><td>{{ a.reason }}</td><td>{{ a.note or '' }}</td><td>{{ a.user }}</td></tr>
+{% else %}<tr><td colspan="5" class="{{ mut.attr_class('empty') }}">No stock adjustments recorded.</td></tr>{% endfor %}</tbody>
+</table>
+{% else %}
+<h3>Orders</h3>
+<table class="{{ mut.attr_class('grid') }}">
+<thead><tr><th>{{ mut.label('Order No.') }}</th><th>{{ mut.label('Customer') }}</th><th>{{ mut.label('Order Date') }}</th><th>{{ mut.label('Status') }}</th><th class="{{ mut.attr_class('num') }}">{{ mut.label('Qty') }}</th></tr></thead>
+<tbody>{% for u in usage %}<tr class="{{ mut.attr_class('odd' if loop.index is odd else 'even') }}"><td>{{ m.row_link(P ~ '.order.open', 'Order No.', url_for('orders.detail', order_id=u.id), leads_to=['orders.detail'], text=u.order_no) }}</td><td>{{ u.customer }}</td><td>{{ u.order_date|date_out }}</td><td>{{ m.badge(u.status) }}</td><td class="{{ mut.attr_class('num') }}">{{ u.qty }}</td></tr>
+{% else %}<tr><td colspan="5" class="{{ mut.attr_class('empty') }}">Not used on any order.</td></tr>{% endfor %}</tbody>
+</table>
+<h3>Service tickets</h3>
+<table class="{{ mut.attr_class('grid') }}">
+<thead><tr><th>{{ mut.label('Ticket No.') }}</th><th>{{ mut.label('Status') }}</th><th class="{{ mut.attr_class('num') }}">{{ mut.label('Qty') }}</th></tr></thead>
+<tbody>{% for u in ticket_usage %}<tr class="{{ mut.attr_class('odd' if loop.index is odd else 'even') }}"><td>{{ m.row_link(P ~ '.ticket.open', 'Ticket No.', url_for('tickets.detail', ticket_id=u.id), leads_to=['tickets.detail'], text=u.ticket_no) }}</td><td>{{ m.badge(u.status) }}</td><td class="{{ mut.attr_class('num') }}">{{ u.qty }}</td></tr>
+{% else %}<tr><td colspan="3" class="{{ mut.attr_class('empty') }}">Not requested on any ticket.</td></tr>{% endfor %}</tbody>
+</table>
+{% endif %}
+</div>
+{% if mut.action_bar_position() == 'bottom' %}{{ actions() }}{% endif %}
+
+{% if modal == 'adjust_stock' %}
+{% call m.modal('Adjust Stock - ' ~ part.part_no, durl, P ~ '.adjust_stock.close', here) %}
+{% call m.form('adjust-stock-form', url_for('parts.adjust_stock', part_id=part.id), attrs='data-stock-check="1" data-on-hand="' ~ part.on_hand_qty ~ '"') %}
+{{ m.error_summary(modal_errors) }}
+<p>Current on hand: <b>{{ part.on_hand_qty }}</b>. The resulting quantity must not be negative.</p>
+<table class="{{ mut.attr_class('form-grid') }}">
+{% set f = adjust_form.field('delta') %}
+{% set e = el(P ~ '.adjust_stock.delta', 'text', f.label, input_name='delta', required=True) %}
+<tr class="{{ mut.attr_class('fld') }}{% if modal_errors.delta %} {{ mut.attr_class('has-error') }}{% endif %}"><th>{{ m.label_tag(e, f) }}</th><td><input type="text" id="{{ e.dom_id }}" name="{{ e.input_name }}" value="{{ modal_values.delta or '' }}" size="8" data-role="delta"{{ e.attrs }}>{% if modal_errors.delta %} <span class="{{ mut.attr_class('err') }}">{{ modal_errors.delta }}</span>{% endif %} <span class="{{ mut.attr_class('hint') }}">{{ f.help }}</span></td></tr>
+{{ m.field(adjust_form.field('reason'), modal_values.reason, modal_errors.reason, prefix=P ~ '.adjust_stock') }}
+{{ m.field(adjust_form.field('note'), modal_values.note, modal_errors.note, prefix=P ~ '.adjust_stock') }}
+</table>
+{% set a = el(P ~ '.adjust_stock.alert', 'dialog-native', 'Resulting on-hand quantity would be negative') %}{% if a.attrs %}<span hidden data-native-dialog="alert"{{ a.attrs }}></span>{% endif %}
+<div class="{{ mut.attr_class('btn-row') }}">
+{{ m.submit(P ~ '.adjust_stock.confirm', 'Adjust Stock', leads_to=[here], invalid_to=[P ~ '[status=Active,modal=adjust_stock]']) }}
+{{ m.link(P ~ '.adjust_stock.cancel', 'Cancel', durl, leads_to=[here], cls='btn') }}
+</div>
+{% endcall %}
+{% endcall %}
+{% if alert %}<script type="text/javascript">window.alert({{ alert|tojson }});</script>{% endif %}
+{% endif %}
+{% endblock %}

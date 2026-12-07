@@ -1,0 +1,122 @@
+{% extends 'base.html' %}
+{% set title = customer.customer_no ~ ' ' ~ customer.name %}
+{% set P = 'customers.detail' %}
+{% set ST = customer.status %}
+{% set here = P ~ '[status=' ~ ST ~ ']' %}
+{% set detail_url = url_for('customers.detail', customer_id=customer.id) %}
+
+{% macro actions() %}
+<div class="{{ mut.attr_class('action-bar') }}">
+{% if can('customers.edit') %}{{ m.link(P ~ '.edit', 'Edit', url_for('customers.edit', customer_id=customer.id), leads_to=['customers.form[mode=edit]'], cls='btn') }}{% endif %}
+{% if can('customers.hold') and ST == 'Active' %}{{ m.link(P ~ '.hold', 'Place on Hold', url_for('customers.detail', customer_id=customer.id, modal='hold'), leads_to=[P ~ '[status=Active,modal=hold]'], cls='btn') }}{% endif %}
+{% if can('customers.hold') and ST == 'On Hold' %}{{ m.link(P ~ '.release', 'Release Hold', url_for('customers.detail', customer_id=customer.id, modal='release'), leads_to=[P ~ '[status=On Hold,modal=release]'], cls='btn') }}{% endif %}
+{% if can('customers.hold') and ST != 'Closed' %}{{ m.action(P ~ '.close', 'Close Customer', url_for('customers.close', customer_id=customer.id), leads_to=[P ~ '[status=Closed]'], confirm='Close this customer? This cannot be undone from the UI.') }}{% endif %}
+{% if can('orders.edit') and ST == 'Active' %}{{ m.link(P ~ '.new_order', 'New Order', url_for('orders.wizard_step1'), leads_to=['orders.wizard.step1[customer=unselected]'], cls='btn') }}{% endif %}
+{% if can('tickets.edit') %}{{ m.link(P ~ '.new_ticket', 'New Ticket', url_for('tickets.new'), leads_to=['tickets.form[mode=new,customer=unselected]'], cls='btn') }}{% endif %}
+</div>
+{% endmacro %}
+
+{% block content %}
+<div class="{{ mut.attr_class('subhead') }}">{{ m.badge(ST) }} {{ customer.type }} &middot; {{ customer.region }} &middot; {{ customer.payment_terms }}{% if customer.hold_reason %} &middot; <span class="{{ mut.attr_class('warn-text') }}">Hold reason: {{ customer.hold_reason }}</span>{% endif %}</div>
+{% if mut.action_bar_position() == 'top' %}{{ actions() }}{% endif %}
+<div class="{{ mut.attr_class('tabs') }}" role="tablist">
+{% for t in tabs %}{{ m.tab(P ~ '.tab.' ~ t, t|capitalize if t != 'overview' else 'Overview', url_for('customers.detail', customer_id=customer.id, tab=(t if t != 'overview' else none)), active=(tab == t), leads_to=[P ~ '[status=' ~ ST ~ (',tab=' ~ t if t != 'overview' else '') ~ ']']) }}{% endfor %}
+</div>
+<div class="{{ mut.attr_class('tab-body') }}">
+{% if tab == 'overview' %}
+<table class="{{ mut.attr_class('two-col') }}"><tr><td>
+{{ m.kv([('Customer No.', customer.customer_no), ('Name', customer.name), ('Type', customer.type), ('Status', customer.status), ('Region', customer.region), ('Payment Terms', customer.payment_terms), ('Credit Limit', customer.credit_limit|money), ('Notes', customer.notes or ''), ('Created', customer.created_at|datetime_out), ('Updated', customer.updated_at|datetime_out)]) }}
+</td><td>
+<h3>Primary contact</h3>
+{% if primary %}<p>{{ primary.first_name }} {{ primary.last_name }}{% if primary.title %}, {{ primary.title }}{% endif %}<br>{{ primary.email or '' }}<br>{{ primary.phone or '' }}</p>{% else %}<p class="{{ mut.attr_class('muted') }}">None</p>{% endif %}
+<h3>Billing address</h3>
+{% if billing %}<p>{{ billing.line1 }}{% if billing.line2 %}, {{ billing.line2 }}{% endif %}<br>{{ billing.city }}, {{ billing.state }} {{ billing.postal_code }}<br>{{ billing.country }}</p>{% else %}<p class="{{ mut.attr_class('muted') }}">None</p>{% endif %}
+<h3>Default shipping address</h3>
+{% if shipping %}<p>{% if shipping.label %}<b>{{ shipping.label }}</b><br>{% endif %}{{ shipping.line1 }}{% if shipping.line2 %}, {{ shipping.line2 }}{% endif %}<br>{{ shipping.city }}, {{ shipping.state }} {{ shipping.postal_code }}<br>{{ shipping.country }}</p>{% else %}<p class="{{ mut.attr_class('muted') }}">None</p>{% endif %}
+<h3>Activity</h3>
+<p>{{ stats.orders }} orders &middot; open balance {{ stats.open_balance|money }} &middot; {{ stats.tickets }} open tickets</p>
+</td></tr></table>
+
+{% elif tab == 'contacts' %}
+<div class="{{ mut.attr_class('toolbar') }}">{% if can('customers.edit') %}{{ m.link(P ~ '.new_contact', 'New Contact', url_for('customers.contact_new', customer_id=customer.id), leads_to=['contacts.form[mode=new]'], cls='btn primary') }}{% endif %}</div>
+<table class="{{ mut.attr_class('grid') }}">
+<thead><tr><th>{{ mut.label('Name') }}</th><th>{{ mut.label('Title') }}</th><th>{{ mut.label('Email') }}</th><th>{{ mut.label('Phone') }}</th><th>{{ mut.label('Primary contact') }}</th>{% if can('customers.edit') %}<th>Actions</th>{% endif %}</tr></thead>
+<tbody>
+{% for ct in contacts %}
+<tr class="{{ mut.attr_class('odd' if loop.index is odd else 'even') }}">
+<td>{{ ct.first_name }} {{ ct.last_name }}</td><td>{{ ct.title or '' }}</td><td>{{ ct.email or '' }}</td><td>{{ ct.phone or '' }}</td><td>{{ 'Yes' if ct.is_primary else '' }}</td>
+{% if can('customers.edit') %}<td class="{{ mut.attr_class('row-actions') }}">
+{{ m.row_link(P ~ '.contact.edit', 'Edit', url_for('customers.contact_edit', contact_id=ct.id), leads_to=['contacts.form[mode=edit]']) }}
+{% if not ct.is_primary %}
+{{ m.action(P ~ '.contact.make_primary', 'Make primary', url_for('customers.contact_make_primary', contact_id=ct.id), leads_to=[P ~ '[status=' ~ ST ~ ',tab=contacts]'], per_row=True, cls='linkish') }}
+{{ m.action(P ~ '.contact.delete', 'Delete', url_for('customers.contact_delete', contact_id=ct.id), leads_to=[P ~ '[status=' ~ ST ~ ',tab=contacts]'], confirm='Delete this contact?', per_row=True, cls='linkish') }}
+{% endif %}
+</td>{% endif %}
+</tr>
+{% else %}<tr><td colspan="6" class="{{ mut.attr_class('empty') }}">No contacts.</td></tr>{% endfor %}
+</tbody></table>
+
+{% elif tab == 'addresses' %}
+<div class="{{ mut.attr_class('toolbar') }}">{% if can('customers.edit') %}{{ m.link(P ~ '.new_address', 'New Address', url_for('customers.address_new', customer_id=customer.id), leads_to=['addresses.form[mode=new]'], cls='btn primary') }}{% endif %}</div>
+<table class="{{ mut.attr_class('grid') }}">
+<thead><tr><th>{{ mut.label('Kind') }}</th><th>{{ mut.label('Label') }}</th><th>{{ mut.label('Address Line 1') }}</th><th>{{ mut.label('City') }}</th><th>{{ mut.label('State') }}</th><th>{{ mut.label('Postal Code') }}</th><th>{{ mut.label('Country') }}</th><th>{{ mut.label('Default') }}</th>{% if can('customers.edit') %}<th>Actions</th>{% endif %}</tr></thead>
+<tbody>
+{% for a in addresses %}
+<tr class="{{ mut.attr_class('odd' if loop.index is odd else 'even') }}">
+<td>{{ a.kind|capitalize }}</td><td>{{ a.label or '' }}</td><td>{{ a.line1 }}{% if a.line2 %}, {{ a.line2 }}{% endif %}</td><td>{{ a.city }}</td><td>{{ a.state }}</td><td>{{ a.postal_code }}</td><td>{{ a.country }}</td><td>{{ 'Yes' if a.is_default else '' }}</td>
+{% if can('customers.edit') %}<td class="{{ mut.attr_class('row-actions') }}">
+{{ m.row_link(P ~ '.address.edit', 'Edit', url_for('customers.address_edit', address_id=a.id), leads_to=['addresses.form[mode=edit]']) }}
+{% if not a.is_default %}
+{{ m.action(P ~ '.address.set_default', 'Set as default', url_for('customers.address_set_default', address_id=a.id), leads_to=[P ~ '[status=' ~ ST ~ ',tab=addresses]'], per_row=True, cls='linkish') }}
+{{ m.action(P ~ '.address.delete', 'Delete', url_for('customers.address_delete', address_id=a.id), leads_to=[P ~ '[status=' ~ ST ~ ',tab=addresses]'], confirm='Delete this address?', per_row=True, cls='linkish') }}
+{% endif %}
+</td>{% endif %}
+</tr>
+{% else %}<tr><td colspan="9" class="{{ mut.attr_class('empty') }}">No addresses.</td></tr>{% endfor %}
+</tbody></table>
+
+{% elif tab == 'orders' %}
+<table class="{{ mut.attr_class('grid') }}">
+<thead><tr><th>{{ mut.label('Order No.') }}</th><th>{{ mut.label('Order Date') }}</th><th>{{ mut.label('Status') }}</th><th>{{ mut.label('PO Number') }}</th><th class="{{ mut.attr_class('num') }}">{{ mut.label('Total') }}</th></tr></thead>
+<tbody>
+{% for o in orders %}
+<tr class="{{ mut.attr_class('odd' if loop.index is odd else 'even') }}"><td>{{ m.row_link(P ~ '.order.open', 'Order No.', url_for('orders.detail', order_id=o.id), leads_to=['orders.detail'], text=o.order_no) }}</td><td>{{ o.order_date|date_out }}</td><td>{{ m.badge(o.status) }}</td><td>{{ o.po_number or '' }}</td><td class="{{ mut.attr_class('num') }}">{{ o.total|money }}</td></tr>
+{% else %}<tr><td colspan="5" class="{{ mut.attr_class('empty') }}">No orders.</td></tr>{% endfor %}
+</tbody></table>
+
+{% elif tab == 'tickets' %}
+<table class="{{ mut.attr_class('grid') }}">
+<thead><tr><th>{{ mut.label('Ticket No.') }}</th><th>{{ mut.label('Opened') }}</th><th>{{ mut.label('Priority') }}</th><th>{{ mut.label('Status') }}</th><th>{{ mut.label('Summary') }}</th><th>{{ mut.label('Assignee') }}</th></tr></thead>
+<tbody>
+{% for t in tickets %}
+<tr class="{{ mut.attr_class('odd' if loop.index is odd else 'even') }}"><td>{{ m.row_link(P ~ '.ticket.open', 'Ticket No.', url_for('tickets.detail', ticket_id=t.id), leads_to=['tickets.detail'], text=t.ticket_no) }}</td><td>{{ t.opened_at|date_out }}</td><td>{{ t.priority }}</td><td>{{ m.badge(t.status) }}</td><td>{{ t.summary }}</td><td>{{ t.assignee or '' }}</td></tr>
+{% else %}<tr><td colspan="6" class="{{ mut.attr_class('empty') }}">No tickets.</td></tr>{% endfor %}
+</tbody></table>
+{% endif %}
+</div>
+{% if mut.action_bar_position() == 'bottom' %}{{ actions() }}{% endif %}
+
+{% if modal == 'hold' %}
+{% call m.modal('Place Customer on Hold', detail_url, P ~ '.hold.close', here) %}
+{% call m.form('hold-form', url_for('customers.hold', customer_id=customer.id)) %}
+{{ m.error_summary(modal_errors) }}
+<p>Orders for {{ customer.name }} cannot be entered while the customer is on hold.</p>
+{{ m.fields(hold_form, {}, modal_errors, prefix=P ~ '.hold') }}
+<div class="{{ mut.attr_class('btn-row') }}">
+{{ m.submit(P ~ '.hold.confirm', 'Place on Hold', leads_to=[P ~ '[status=On Hold]'], invalid_to=[P ~ '[status=Active,modal=hold]']) }}
+{{ m.link(P ~ '.hold.cancel', 'Cancel', detail_url, leads_to=[here], cls='btn') }}
+</div>
+{% endcall %}
+{% endcall %}
+{% elif modal == 'release' %}
+{% call m.modal('Release Hold', detail_url, P ~ '.release.close', here) %}
+{% call m.form('release-form', url_for('customers.release', customer_id=customer.id)) %}
+<p>Release the hold on {{ customer.name }}? Hold reason: <i>{{ customer.hold_reason or '(none)' }}</i></p>
+<div class="{{ mut.attr_class('btn-row') }}">
+{{ m.submit(P ~ '.release.confirm', 'Release Hold', leads_to=[P ~ '[status=Active]']) }}
+{{ m.link(P ~ '.release.cancel', 'Cancel', detail_url, leads_to=[here], cls='btn') }}
+</div>
+{% endcall %}
+{% endcall %}
+{% endif %}
+{% endblock %}

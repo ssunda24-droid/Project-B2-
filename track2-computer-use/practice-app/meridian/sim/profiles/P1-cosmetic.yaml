@@ -1,0 +1,15 @@
+profile: P1-cosmetic
+seed: 1
+description: >
+  S1 cosmetic changes only: labels renamed to synonyms, DOM ids/classes replaced with opaque
+  tokens, alternate colour theme, labels no longer associated with inputs. Structure, order and
+  behaviour are unchanged.
+mutations:
+  - id: rename_labels
+    params: {coverage: 0.8}
+  - id: shuffle_ids_classes
+  - id: theme_swap
+  - id: detach_labels
+    params: {mode: no_for}
+fairness:
+  never_touch: [data-mid, data-page]

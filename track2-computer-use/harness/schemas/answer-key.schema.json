@@ -1,0 +1,112 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "uncc-kit/track2/answer-key.schema.json",
+  "title": "Practice-app answer key (true application map)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["meta", "roles", "ignore_url_patterns", "nodes", "edges"],
+  "properties": {
+    "meta": {
+      "type": "object",
+      "required": ["app", "version", "generated_at"],
+      "properties": {
+        "app": {"type": "string"},
+        "version": {"type": "string"},
+        "generated_at": {"type": "string"},
+        "built_from_commit": {"type": "string"},
+        "seed_manifest_sha256": {"type": "string"},
+        "counts": {
+          "type": "object",
+          "properties": {
+            "pages": {"type": "integer"},
+            "states": {"type": "integer"},
+            "elements": {"type": "integer"},
+            "edges": {"type": "integer"}
+          }
+        }
+      }
+    },
+    "roles": {"type": "array", "items": {"type": "string"}},
+    "ignore_url_patterns": {"type": "array", "items": {"type": "string"}},
+    "state_keys": {"type": "array", "items": {"type": "string"}},
+    "nodes": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/node"}},
+    "edges": {"type": "array", "items": {"$ref": "#/$defs/edge"}}
+  },
+  "$defs": {
+    "node": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "page", "kind", "url_pattern", "roles", "elements"],
+      "properties": {
+        "id": {"type": "string", "description": "page id plus [k=v,...] state suffix, e.g. orders.detail[status=Draft]; '_global' for shared chrome"},
+        "page": {"type": "string", "description": "page id without state, e.g. orders.detail"},
+        "kind": {"enum": ["page", "modal", "interstitial", "frame", "new-tab", "download", "error", "global"]},
+        "route": {"type": "string", "description": "Flask rule, e.g. /orders/<int:order_id>"},
+        "url_pattern": {"type": "string", "description": "regex over path (+ optional query) that identifies the page"},
+        "methods": {"type": "array", "items": {"enum": ["GET", "POST"]}},
+        "state_key": {"type": "object", "additionalProperties": {"type": "string"}},
+        "title_pattern": {"type": "string"},
+        "roles": {"type": "array", "items": {"type": "string"}},
+        "fixtures": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["role", "method", "url"],
+            "properties": {
+              "role": {"type": "string"},
+              "method": {"enum": ["GET", "POST"]},
+              "url": {"type": "string"},
+              "form": {"type": "object"},
+              "via": {"type": "string", "description": "optional: element mid that produced this state"}
+            }
+          }
+        },
+        "signature": {"type": "array", "items": {"type": "string"}, "description": "sorted 'kind:name' of non-global elements"},
+        "elements": {"type": "array", "items": {"$ref": "#/$defs/element"}}
+      }
+    },
+    "element": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["mid", "kind", "name"],
+      "properties": {
+        "mid": {"type": "string", "description": "stable machine id, e.g. orders.detail.submit"},
+        "kind": {"enum": ["link", "button", "submit", "text", "textarea", "select", "checkbox", "radio", "password", "file", "date", "menu", "tab", "row-action", "dialog-native", "hidden"]},
+        "aria_role": {"type": "string"},
+        "name": {"type": "string"},
+        "form": {"type": ["string", "null"]},
+        "input_name": {"type": ["string", "null"]},
+        "roles": {"type": "array", "items": {"type": "string"}},
+        "mutating": {"type": "boolean"},
+        "leads_to": {"type": "array", "items": {"type": "string"}},
+        "options": {"type": "array", "items": {"type": "string"}},
+        "required": {"type": "boolean"},
+        "per_row": {"type": "boolean"}
+      }
+    },
+    "edge": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["from", "via", "action", "to"],
+      "properties": {
+        "from": {"type": "string"},
+        "via": {"type": "string", "description": "element mid"},
+        "action": {"enum": ["click", "submit", "select", "type", "navigate"]},
+        "to": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": ["when", "node"],
+            "properties": {
+              "when": {"enum": ["ok", "invalid", "cancel", "denied"]},
+              "node": {"type": "string"}
+            }
+          }
+        },
+        "mutating": {"type": "boolean"},
+        "roles": {"type": "array", "items": {"type": "string"}}
+      }
+    }
+  }
+}

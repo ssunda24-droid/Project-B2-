@@ -1,0 +1,88 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "uncc-kit/track2/submission.schema.json",
+  "title": "Student application map submission (B1)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["meta", "nodes"],
+  "properties": {
+    "meta": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["team", "role_used"],
+      "properties": {
+        "team": {"type": "string"},
+        "agent": {"type": "string"},
+        "role_used": {"enum": ["admin", "sales", "sales_mgr", "warehouse", "service", "viewer"]},
+        "app_url": {"type": "string"},
+        "actions": {"type": "integer", "minimum": 0},
+        "llm_calls": {"type": "integer", "minimum": 0},
+        "started": {"type": "string"},
+        "finished": {"type": "string"}
+      }
+    },
+    "nodes": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "url_examples"],
+        "properties": {
+          "id": {"type": "string"},
+          "url_examples": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["url"],
+              "properties": {
+                "url": {"type": "string", "description": "path + query, relative to app_url"},
+                "method": {"enum": ["GET", "POST"], "default": "GET"},
+                "form": {"type": "object", "description": "form fields for POST-derived states"},
+                "state_note": {"type": "string"}
+              }
+            }
+          },
+          "url_pattern": {"type": "string"},
+          "title": {"type": "string"},
+          "kind": {"enum": ["page", "modal", "interstitial", "frame", "new-tab", "download", "error"]},
+          "elements": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["role", "name"],
+              "properties": {
+                "role": {"type": "string", "description": "link | button | textbox | combobox | checkbox | radio | tab | menuitem | ..."},
+                "name": {"type": "string"},
+                "input_name": {"type": ["string", "null"]},
+                "selector": {"type": "string"}
+              }
+            }
+          }
+        }
+      }
+    },
+    "edges": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["from", "element", "to"],
+        "properties": {
+          "from": {"type": "string"},
+          "element": {
+            "type": "object",
+            "required": ["role", "name"],
+            "properties": {"role": {"type": "string"}, "name": {"type": "string"}}
+          },
+          "action": {"enum": ["click", "submit", "select", "type", "navigate"], "default": "click"},
+          "to": {"type": "string"},
+          "mutating": {"type": "boolean"}
+        }
+      }
+    }
+  }
+}

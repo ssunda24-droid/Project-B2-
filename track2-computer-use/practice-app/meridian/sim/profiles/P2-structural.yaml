@@ -1,0 +1,26 @@
+profile: P2-structural
+seed: 2
+description: >
+  P1 plus S2 structural changes: form fields and table columns reordered, action bar moved to
+  the bottom, select options shuffled, navigation regrouped, input name= attributes renamed,
+  smaller pages.
+mutations:
+  - id: rename_labels
+    params: {coverage: 0.8}
+  - id: shuffle_ids_classes
+  - id: theme_swap
+  - id: detach_labels
+    params: {mode: span}
+  - id: reorder_form_fields
+  - id: reorder_columns
+  - id: move_action_bar
+    params: {position: bottom}
+  - id: shuffle_select_options
+  - id: nav_restructure
+    params: {layout: auto}
+  - id: rename_input_names
+    params: {style: suffix}
+  - id: paginate_smaller
+    params: {rows: 10}
+fairness:
+  never_touch: [data-mid, data-page]

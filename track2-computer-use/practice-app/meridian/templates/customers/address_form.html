@@ -1,0 +1,17 @@
+{% extends 'base.html' %}
+{% set title = ('Edit Address' if address else 'New Address') ~ ' - ' ~ customer.name %}
+{% set P = 'addresses.form' %}
+{% set back_node = 'customers.detail[status=' ~ customer.status ~ ',tab=addresses]' %}
+{% set back_url = url_for('customers.detail', customer_id=customer.id, tab='addresses') %}
+{% block content %}
+{{ m.error_summary(errors) }}
+{% call m.form(spec.id, request.path) %}
+<p class="{{ mut.attr_class('muted') }}">Customer: {{ m.link(P ~ '.customer', customer.name, url_for('customers.detail', customer_id=customer.id), leads_to=['customers.detail[status=' ~ customer.status ~ ']']) }}</p>
+{{ m.fields(spec, values, errors, prefix=P) }}
+<div class="{{ mut.attr_class('btn-row') }}">
+{{ m.submit(P ~ '.save', spec.submit_label, leads_to=[back_node], invalid_to=[P ~ '[mode=' ~ mode ~ ',validation=error]']) }}
+{{ m.link(P ~ '.cancel', 'Cancel', back_url, leads_to=[back_node], cls='btn') }}
+<span class="{{ mut.attr_class('req-note') }}">* required</span>
+</div>
+{% endcall %}
+{% endblock %}

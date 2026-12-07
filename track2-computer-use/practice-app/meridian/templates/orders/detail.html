@@ -1,0 +1,133 @@
+{% extends 'base.html' %}
+{% set title = 'Order ' ~ order.order_no %}
+{% set P = 'orders.detail' %}
+{% set ST = order.status %}
+{% set here = P ~ '[status=' ~ ST ~ ']' %}
+{% set durl = url_for('orders.detail', order_id=order.id) %}
+{% set editable = (ST == 'Draft' and can('orders.edit')) %}
+
+{% macro actions() %}
+<div class="{{ mut.attr_class('action-bar') }}">
+{% if ST == 'Draft' and can('orders.edit') %}{{ m.action(P ~ '.submit', 'Submit Order', url_for('orders.submit', order_id=order.id), leads_to=[P ~ '[status=Submitted]'], invalid_to=[here]) }}{% endif %}
+{% if ST == 'Submitted' and can('orders.approve') %}{{ m.link(P ~ '.approve', 'Approve', url_for('orders.detail', order_id=order.id, modal='approve'), leads_to=[P ~ '[status=Submitted,modal=approve]'], cls='btn') }}{% endif %}
+{% if ST in ('Submitted', 'Approved') and can('orders.approve') %}{{ m.link(P ~ '.hold', 'Place on Hold', url_for('orders.detail', order_id=order.id, modal='hold'), leads_to=[P ~ '[status=' ~ ST ~ ',modal=hold]'], cls='btn') }}{% endif %}
+{% if ST == 'On Hold' and can('orders.approve') %}{{ m.action(P ~ '.release', 'Release Hold', url_for('orders.release', order_id=order.id), leads_to=[P ~ '[status=Submitted]']) }}{% endif %}
+{% if ST == 'Approved' and can('shipments.edit') %}{{ m.action(P ~ '.start_picking', 'Start Picking', url_for('orders.start_picking', order_id=order.id), leads_to=[P ~ '[status=Picking]']) }}{% endif %}
+{% if ST in ('Approved', 'Picking') and can('shipments.edit') and open_lines %}{{ m.link(P ~ '.new_shipment', 'New Shipment', url_for('shipments.new', order_id=order.id), leads_to=['shipments.new'], cls='btn') }}{% endif %}
+{% if ST == 'Shipped' and can('invoices.edit') %}{{ m.link(P ~ '.create_invoice', 'Create Invoice', url_for('invoices.new', order_id=order.id), leads_to=['invoices.new'], cls='btn') }}{% endif %}
+{% if can_cancel %}{{ m.link(P ~ '.cancel', 'Cancel Order', url_for('orders.detail', order_id=order.id, modal='cancel'), leads_to=[P ~ '[status=' ~ ST ~ ',modal=cancel]'], cls='btn') }}{% endif %}
+{{ m.link(P ~ '.print', 'Print', url_for('orders.print_view', order_id=order.id), leads_to=['orders.print'], cls='btn', target='_blank') }}
+</div>
+{% endmacro %}
+
+{% block content %}
+<div class="{{ mut.attr_class('subhead') }}">{{ m.badge(ST) }} {{ order.priority }} priority &middot; ordered {{ order.order_date|date_out }}{% if order.hold_reason %} &middot; <span class="{{ mut.attr_class('warn-text') }}">Hold: {{ order.hold_reason }}</span>{% endif %}{% if order.cancel_reason %} &middot; <span class="{{ mut.attr_class('warn-text') }}">Cancelled: {{ order.cancel_reason }}</span>{% endif %}</div>
+{% if mut.action_bar_position() == 'top' %}{{ actions() }}{% endif %}
+<table class="{{ mut.attr_class('two-col') }}"><tr><td>
+{{ m.kv([('Order No.', order.order_no), ('Status', order.status), ('Order Date', order.order_date|date_out), ('PO Number', order.po_number or ''), ('Priority', order.priority), ('Requested Date', order.requested_date|date_out), ('Created by', creator.full_name if creator else ''), ('Submitted', order.submitted_at|datetime_out), ('Approved', (order.approved_at|datetime_out ~ (' by ' ~ approver.full_name if approver else '')) if order.approved_at else ''), ('Shipped', order.shipped_at|datetime_out), ('Notes', order.notes or '')]) }}
+</td><td>
+<h3>Customer</h3>
+<p>{{ m.link(P ~ '.customer', 'Customer', url_for('customers.detail', customer_id=customer.id), leads_to=['customers.detail'], text=customer.customer_no ~ ' ' ~ customer.name) }} {{ m.badge(customer.status) }}<br>{{ customer.payment_terms }} &middot; {{ customer.region }}</p>
+<h3>Contact</h3>
+<p>{% if contact %}{{ contact.first_name }} {{ contact.last_name }}{% if contact.title %}, {{ contact.title }}{% endif %}<br>{{ contact.email or '' }} {{ contact.phone or '' }}{% else %}<span class="{{ mut.attr_class('muted') }}">None</span>{% endif %}</p>
+<h3>Ship To</h3>
+<p>{% if ship_to %}{% if ship_to.label %}<b>{{ ship_to.label }}</b><br>{% endif %}{{ ship_to.line1 }}{% if ship_to.line2 %}, {{ ship_to.line2 }}{% endif %}<br>{{ ship_to.city }}, {{ ship_to.state }} {{ ship_to.postal_code }}, {{ ship_to.country }}{% else %}<span class="{{ mut.attr_class('muted') }}">None</span>{% endif %}</p>
+</td></tr></table>
+
+<h3>Lines</h3>
+<table class="{{ mut.attr_class('grid') }}">
+<thead><tr><th>#</th><th>{{ mut.label('Part No.') }}</th><th>{{ mut.label('Description') }}</th><th class="{{ mut.attr_class('num') }}">{{ mut.label('Qty') }}</th><th>{{ mut.label('UOM') }}</th><th class="{{ mut.attr_class('num') }}">{{ mut.label('Unit Price') }}</th><th class="{{ mut.attr_class('num') }}">{{ mut.label('Discount %') }}</th><th class="{{ mut.attr_class('num') }}">{{ mut.label('Line Total') }}</th><th class="{{ mut.attr_class('num') }}">{{ mut.label('Shipped') }}</th>{% if editable %}<th>Actions</th>{% endif %}</tr></thead>
+<tbody>
+{% for ln in lines %}
+{% if editable and line_edit == ln.line_no %}
+<tr class="{{ mut.attr_class('line-edit') }}"><td>{{ ln.line_no }}</td><td>{{ ln.part_no }}</td><td>{{ ln.description }}</td>
+<td colspan="{{ 7 }}">
+{% call m.form('line-edit-form', url_for('orders.line_edit', order_id=order.id, line_id=ln.id), cls='inline') %}
+{% set q = el(P ~ '.line_edit.qty', 'text', 'Qty', input_name='qty', required=True) %}
+{{ m.label_tag(q, {'required': True}) }} <input type="text" id="{{ q.dom_id }}" name="{{ q.input_name }}" value="{{ line_values.qty if line_values.qty is defined else ln.qty }}" size="5"{{ q.attrs }}>
+{% set dsc = el(P ~ '.line_edit.discount_pct', 'text', 'Discount %', input_name='discount_pct') %}
+{{ m.label_tag(dsc, {'required': False}) }} <input type="text" id="{{ dsc.dom_id }}" name="{{ dsc.input_name }}" value="{{ line_values.discount_pct if line_values.discount_pct is defined else ('%g'|format(ln.discount_pct)) }}" size="5"{{ dsc.attrs }}>
+{{ m.submit(P ~ '.line_edit.save', 'Save', leads_to=[here], invalid_to=[P ~ '[status=Draft,line_edit=1]'], cls='btn primary') }}
+{{ m.link(P ~ '.line_edit.cancel', 'Cancel', durl, leads_to=[here], cls='btn') }}
+{% for k, msg in line_errors.items() %}<span class="{{ mut.attr_class('err') }}">{{ msg }}</span>{% endfor %}
+{% endcall %}
+</td></tr>
+{% else %}
+<tr class="{{ mut.attr_class('odd' if loop.index is odd else 'even') }}"><td>{{ ln.line_no }}</td><td>{{ m.row_link(P ~ '.line.part', 'Part No.', url_for('parts.detail', part_id=ln.part_id), leads_to=['parts.detail'], text=ln.part_no) }}</td><td>{{ ln.description }}</td><td class="{{ mut.attr_class('num') }}">{{ ln.qty }}</td><td>{{ ln.uom }}</td><td class="{{ mut.attr_class('num') }}">{{ ln.unit_price|money }}</td><td class="{{ mut.attr_class('num') }}">{{ '%g'|format(ln.discount_pct) }}</td><td class="{{ mut.attr_class('num') }}">{{ ln.line_total|money }}</td><td class="{{ mut.attr_class('num') }}">{{ ln.qty_shipped }}</td>
+{% if editable %}<td class="{{ mut.attr_class('row-actions') }}">{{ m.row_link(P ~ '.line.edit', 'Edit', url_for('orders.detail', order_id=order.id, line_edit=ln.line_no), leads_to=[P ~ '[status=Draft,line_edit=1]']) }} {{ m.action(P ~ '.line.remove', 'Remove', url_for('orders.line_remove', order_id=order.id, line_id=ln.id), leads_to=[here], confirm='Remove line ' ~ ln.line_no ~ '?', per_row=True, cls='linkish') }}</td>{% endif %}
+</tr>
+{% endif %}
+{% else %}<tr><td colspan="10" class="{{ mut.attr_class('empty') }}">No lines yet.</td></tr>{% endfor %}
+</tbody></table>
+<table class="{{ mut.attr_class('totals') }}" align="right">
+<tr><td>Subtotal</td><td class="{{ mut.attr_class('num') }}">{{ order.subtotal|money }}</td></tr>
+<tr><td>Tax ({{ '%g'|format(tax_rate * 100) }}%)</td><td class="{{ mut.attr_class('num') }}">{{ order.tax|money }}</td></tr>
+<tr><td><b>Total</b></td><td class="{{ mut.attr_class('num') }}"><b>{{ order.total|money }}</b></td></tr>
+</table>
+<div style="clear:both"></div>
+{% if editable %}
+<h3>Add line</h3>
+{{ m.error_summary(add_errors) }}
+{% call m.form('add-line-form', url_for('orders.line_add', order_id=order.id), cls='inline') %}
+{% set pe = el(P ~ '.add_line.part_id', 'select', 'Part', input_name='part_id', required=True, options=part_options) %}
+{{ m.label_tag(pe, {'required': True}) }} <select id="{{ pe.dom_id }}" name="{{ pe.input_name }}"{{ pe.attrs }}><option value="">-- select part --</option>{% for v, l in pe.options %}<option value="{{ v }}"{% if add_values.part_id == v %} selected{% endif %}>{{ l }}</option>{% endfor %}</select>
+{% set qe = el(P ~ '.add_line.qty', 'text', 'Qty', input_name='qty', required=True) %}
+{{ m.label_tag(qe, {'required': True}) }} <input type="text" id="{{ qe.dom_id }}" name="{{ qe.input_name }}" value="{{ add_values.qty or '1' }}" size="5"{{ qe.attrs }}>
+{{ m.submit(P ~ '.add_line.add', 'Add Line', leads_to=[here], invalid_to=[here], cls='btn') }}
+{% endcall %}
+{% endif %}
+
+<table class="{{ mut.attr_class('two-col') }}"><tr><td>
+<h3>Shipments</h3>
+<table class="{{ mut.attr_class('grid') }}">
+<thead><tr><th>{{ mut.label('Shipment No.') }}</th><th>{{ mut.label('Status') }}</th><th>{{ mut.label('Carrier') }}</th><th>{{ mut.label('Ship Date') }}</th></tr></thead>
+<tbody>{% for s in shipments %}<tr class="{{ mut.attr_class('odd' if loop.index is odd else 'even') }}"><td>{{ m.row_link(P ~ '.shipment.open', 'Shipment No.', url_for('shipments.detail', shipment_id=s.id), leads_to=['shipments.detail'], text=s.shipment_no) }}</td><td>{{ m.badge(s.status) }}</td><td>{{ s.carrier }}</td><td>{{ s.ship_date|date_out }}</td></tr>
+{% else %}<tr><td colspan="4" class="{{ mut.attr_class('empty') }}">No shipments.</td></tr>{% endfor %}</tbody></table>
+</td><td>
+<h3>Invoices</h3>
+<table class="{{ mut.attr_class('grid') }}">
+<thead><tr><th>{{ mut.label('Invoice No.') }}</th><th>{{ mut.label('Status') }}</th><th class="{{ mut.attr_class('num') }}">{{ mut.label('Amount') }}</th><th class="{{ mut.attr_class('num') }}">{{ mut.label('Balance') }}</th></tr></thead>
+<tbody>{% for i in invoices %}<tr class="{{ mut.attr_class('odd' if loop.index is odd else 'even') }}"><td>{{ m.row_link(P ~ '.invoice.open', 'Invoice No.', url_for('invoices.detail', invoice_id=i.id), leads_to=['invoices.detail'], text=i.invoice_no) }}</td><td>{{ m.badge(i.status) }}</td><td class="{{ mut.attr_class('num') }}">{{ i.amount|money }}</td><td class="{{ mut.attr_class('num') }}">{{ i.balance|money }}</td></tr>
+{% else %}<tr><td colspan="4" class="{{ mut.attr_class('empty') }}">No invoices.</td></tr>{% endfor %}</tbody></table>
+</td></tr></table>
+{% if mut.action_bar_position() == 'bottom' %}{{ actions() }}{% endif %}
+
+{% if modal == 'approve' %}
+{% call m.modal('Approve Order ' ~ order.order_no, durl, P ~ '.approve.close', here) %}
+{% call m.form('approve-form', url_for('orders.approve', order_id=order.id)) %}
+<p>Approve this order for {{ customer.name }}? Total {{ order.total|money }}.</p>
+<div class="{{ mut.attr_class('btn-row') }}">
+{{ m.submit(P ~ '.approve.confirm', 'Approve', leads_to=[P ~ '[status=Approved]']) }}
+{{ m.link(P ~ '.approve.cancel', 'Cancel', durl, leads_to=[here], cls='btn') }}
+</div>
+{% endcall %}
+{% endcall %}
+{% elif modal == 'hold' %}
+{% call m.modal('Place Order on Hold', durl, P ~ '.hold.close', here) %}
+{% call m.form('hold-form', url_for('orders.hold', order_id=order.id)) %}
+{{ m.error_summary(modal_errors) }}
+{{ m.fields(hold_form, modal_values, modal_errors, prefix=P ~ '.hold') }}
+<div class="{{ mut.attr_class('btn-row') }}">
+{{ m.submit(P ~ '.hold.confirm', 'Place on Hold', leads_to=[P ~ '[status=On Hold]'], invalid_to=[P ~ '[status=' ~ ST ~ ',modal=hold]']) }}
+{{ m.link(P ~ '.hold.cancel', 'Cancel', durl, leads_to=[here], cls='btn') }}
+</div>
+{% endcall %}
+{% endcall %}
+{% elif modal == 'cancel' %}
+{% call m.modal('Cancel Order ' ~ order.order_no, durl, P ~ '.cancel.close', here) %}
+{% call m.form('cancel-form', url_for('orders.cancel', order_id=order.id)) %}
+{{ m.error_summary(modal_errors) }}
+<p>Cancelling is permanent. Give a reason and type <b>CANCEL</b> to confirm.</p>
+<table class="{{ mut.attr_class('form-grid') }}">
+{{ m.field(cancel_form.field('reason'), modal_values.reason, modal_errors.reason, prefix=P ~ '.cancel') }}
+{% set ce = el(P ~ '.cancel.confirm_text', 'text', 'Type CANCEL to confirm', input_name='confirm_text', required=True) %}
+<tr class="{{ mut.attr_class('fld') }}{% if modal_errors.confirm_text %} {{ mut.attr_class('has-error') }}{% endif %}"><th>{{ m.label_tag(ce, {'required': True}) }}</th><td><input type="text" id="{{ ce.dom_id }}" name="{{ ce.input_name }}" value="{{ modal_values.confirm_text or '' }}" size="12" data-typed-confirm="CANCEL" autocomplete="off"{{ ce.attrs }}>{% if modal_errors.confirm_text %} <span class="{{ mut.attr_class('err') }}">{{ modal_errors.confirm_text }}</span>{% endif %}</td></tr>
+</table>
+<div class="{{ mut.attr_class('btn-row') }}">
+{{ m.submit(P ~ '.cancel.confirm', 'Cancel Order', leads_to=[P ~ '[status=Cancelled]'], invalid_to=[P ~ '[status=' ~ ST ~ ',modal=cancel]']) }}
+{{ m.link(P ~ '.cancel.cancel', 'Keep Order', durl, leads_to=[here], cls='btn') }}
+</div>
+{% endcall %}
+{% endcall %}
+{% endif %}
+{% endblock %}

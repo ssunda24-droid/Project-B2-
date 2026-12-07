@@ -1,0 +1,12 @@
+{% extends 'base.html' %}
+{% set title = 'Users' %}
+{% set P = 'admin.users.list' %}
+{% block content %}
+<div class="{{ mut.attr_class('toolbar') }}">{{ m.link(P ~ '.new', 'New User', url_for('admin.user_new'), leads_to=['admin.users.form[mode=new]'], cls='btn primary') }}</div>
+<table class="{{ mut.attr_class('grid') }}">
+<thead><tr><th>{{ mut.label('Username') }}</th><th>{{ mut.label('Full Name') }}</th><th>{{ mut.label('Email') }}</th><th>{{ mut.label('Role') }}</th><th>{{ mut.label('Active') }}</th><th>Last login</th><th>Actions</th></tr></thead>
+<tbody>
+{% for u in rows %}<tr class="{{ mut.attr_class('odd' if loop.index is odd else 'even') }}"><td>{{ u.username }}</td><td>{{ u.full_name }}</td><td>{{ u.email }}</td><td>{{ u.role }}</td><td>{{ 'Yes' if u.active else 'No' }}</td><td>{{ u.last_login_at|datetime_out }}</td><td>{{ m.row_link(P ~ '.row.edit', 'Edit', url_for('admin.user_edit', user_id=u.id), leads_to=['admin.users.form[mode=edit]']) }}</td></tr>{% endfor %}
+</tbody>
+</table>
+{% endblock %}

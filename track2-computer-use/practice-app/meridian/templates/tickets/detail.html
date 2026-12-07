@@ -1,0 +1,92 @@
+{% extends 'base.html' %}
+{% set title = 'Ticket ' ~ ticket.ticket_no %}
+{% set P = 'tickets.detail' %}
+{% set ST = ticket.status %}
+{% set here = P ~ '[status=' ~ ST ~ ']' %}
+{% set durl = url_for('tickets.detail', ticket_id=ticket.id) %}
+
+{% macro actions() %}
+<div class="{{ mut.attr_class('action-bar') }}">
+{% if can('tickets.edit') %}{{ m.link(P ~ '.edit', 'Edit', url_for('tickets.edit', ticket_id=ticket.id), leads_to=['tickets.form[mode=edit,customer=selected]'], cls='btn') }}{% endif %}
+{% if can('tickets.work') %}
+{% if ST == 'New' %}{{ m.link(P ~ '.assign', 'Assign', url_for('tickets.detail', ticket_id=ticket.id, modal='assign'), leads_to=[P ~ '[status=New,modal=assign]'], cls='btn') }}{% endif %}
+{% if ST == 'Assigned' %}{{ m.action(P ~ '.start', 'Start Work', url_for('tickets.start', ticket_id=ticket.id), leads_to=[P ~ '[status=In Progress]']) }}{% endif %}
+{% if ST == 'In Progress' %}{{ m.link(P ~ '.request_parts', 'Request Parts', url_for('tickets.detail', ticket_id=ticket.id, modal='request_parts'), leads_to=[P ~ '[status=In Progress,modal=request_parts]'], cls='btn') }}{{ m.link(P ~ '.resolve', 'Resolve', url_for('tickets.detail', ticket_id=ticket.id, modal='resolve'), leads_to=[P ~ '[status=In Progress,modal=resolve]'], cls='btn') }}{% endif %}
+{% if ST == 'Waiting Parts' %}{{ m.action(P ~ '.parts_received', 'Parts Received', url_for('tickets.parts_received', ticket_id=ticket.id), leads_to=[P ~ '[status=In Progress]']) }}{% endif %}
+{% if ST == 'Resolved' %}{{ m.action(P ~ '.close', 'Close Ticket', url_for('tickets.close', ticket_id=ticket.id), leads_to=[P ~ '[status=Closed]']) }}{{ m.action(P ~ '.reopen', 'Reopen', url_for('tickets.reopen', ticket_id=ticket.id), leads_to=[P ~ '[status=In Progress]']) }}{% endif %}
+{% if reassignable %}{{ m.link(P ~ '.reassign', 'Reassign', url_for('tickets.detail', ticket_id=ticket.id, modal='assign'), leads_to=[P ~ '[status=' ~ ST ~ ',modal=assign]'], cls='btn') }}{% endif %}
+{% endif %}
+</div>
+{% endmacro %}
+
+{% block content %}
+<div class="{{ mut.attr_class('subhead') }}">{{ m.badge(ST) }} {{ ticket.priority }} &middot; opened {{ ticket.opened_at|datetime_out }}{% if assignee %} &middot; assigned to {{ assignee.full_name }}{% endif %}</div>
+{% if mut.action_bar_position() == 'top' %}{{ actions() }}{% endif %}
+<table class="{{ mut.attr_class('two-col') }}"><tr><td>
+{{ m.kv([('Ticket No.', ticket.ticket_no), ('Status', ticket.status), ('Priority', ticket.priority), ('Summary', ticket.summary), ('Description', ticket.description or ''), ('Assignee', assignee.full_name if assignee else ''), ('Opened', ticket.opened_at|datetime_out ~ (' by ' ~ creator.full_name if creator else '')), ('Resolved', ticket.resolved_at|datetime_out), ('Closed', ticket.closed_at|datetime_out), ('Resolution', ticket.resolution or '')]) }}
+</td><td>
+<h3>Customer</h3>
+<p>{{ m.link(P ~ '.customer', 'Customer', url_for('customers.detail', customer_id=customer.id), leads_to=['customers.detail'], text=customer.customer_no ~ ' ' ~ customer.name) }}</p>
+<h3>Site Address</h3>
+<p>{% if site %}{% if site.label %}<b>{{ site.label }}</b><br>{% endif %}{{ site.line1 }}, {{ site.city }}, {{ site.state }} {{ site.postal_code }}{% else %}<span class="{{ mut.attr_class('muted') }}">None</span>{% endif %}</p>
+<h3>Contact</h3>
+<p>{% if contact %}{{ contact.first_name }} {{ contact.last_name }} {{ contact.phone or '' }}{% else %}<span class="{{ mut.attr_class('muted') }}">None</span>{% endif %}</p>
+<h3>Affected Part</h3>
+<p>{% if part %}{{ m.link(P ~ '.part', 'Part', url_for('parts.detail', part_id=part.id), leads_to=['parts.detail'], text=part.part_no ~ ' ' ~ part.description) }}{% else %}<span class="{{ mut.attr_class('muted') }}">None</span>{% endif %}</p>
+<h3>Parts requested</h3>
+<table class="{{ mut.attr_class('grid') }}">
+<thead><tr><th>{{ mut.label('Part No.') }}</th><th>{{ mut.label('Description') }}</th><th class="{{ mut.attr_class('num') }}">{{ mut.label('Qty') }}</th><th>{{ mut.label('Requested') }}</th></tr></thead>
+<tbody>{% for tp in ticket_parts %}<tr class="{{ mut.attr_class('odd' if loop.index is odd else 'even') }}"><td>{{ tp.part_no }}</td><td>{{ tp.description }}</td><td class="{{ mut.attr_class('num') }}">{{ tp.qty }}</td><td>{{ tp.requested_at|datetime_out }}</td></tr>
+{% else %}<tr><td colspan="4" class="{{ mut.attr_class('empty') }}">No parts requested.</td></tr>{% endfor %}</tbody>
+</table>
+</td></tr></table>
+
+<h3>Notes</h3>
+<div class="{{ mut.attr_class('notes') }}">
+{% for n in notes %}<div class="{{ mut.attr_class('note') }}"><div class="{{ mut.attr_class('meta') }}">{{ n.author }} &middot; {{ n.created_at|datetime_out }}</div>{{ n.body }}</div>
+{% else %}<p class="{{ mut.attr_class('muted') }}">No notes yet.</p>{% endfor %}
+</div>
+{% if ST != 'Closed' and can('tickets.note') %}
+{% call m.form('note-form', url_for('tickets.add_note', ticket_id=ticket.id)) %}
+{{ m.error_summary(note_errors) }}
+{{ m.fields(note_form, note_values, note_errors, prefix=P ~ '.note') }}
+{{ m.submit(P ~ '.note.add', 'Add Note', leads_to=[here], invalid_to=[here], cls='btn') }}
+{% endcall %}
+{% endif %}
+{% if mut.action_bar_position() == 'bottom' %}{{ actions() }}{% endif %}
+
+{% if modal == 'assign' %}
+{% call m.modal(('Reassign' if ST != 'New' else 'Assign') ~ ' Ticket ' ~ ticket.ticket_no, durl, P ~ '.assign.close', here) %}
+{% call m.form('assign-form', url_for('tickets.assign', ticket_id=ticket.id)) %}
+{{ m.error_summary(modal_errors) }}
+{{ m.fields(assign_form, modal_values, modal_errors, prefix=P ~ '.assign', opts=opts) }}
+<div class="{{ mut.attr_class('btn-row') }}">
+{{ m.submit(P ~ '.assign.confirm', 'Reassign' if ST != 'New' else 'Assign', leads_to=[P ~ '[status=Assigned]' if ST == 'New' else here], invalid_to=[P ~ '[status=' ~ ST ~ ',modal=assign]']) }}
+{{ m.link(P ~ '.assign.cancel', 'Cancel', durl, leads_to=[here], cls='btn') }}
+</div>
+{% endcall %}
+{% endcall %}
+{% elif modal == 'request_parts' %}
+{% call m.modal('Request Parts - ' ~ ticket.ticket_no, durl, P ~ '.request_parts.close', here) %}
+{% call m.form('request-parts-form', url_for('tickets.request_parts', ticket_id=ticket.id)) %}
+{{ m.error_summary(modal_errors) }}
+{{ m.fields(parts_form, modal_values, modal_errors, prefix=P ~ '.request_parts', opts=opts) }}
+<div class="{{ mut.attr_class('btn-row') }}">
+{{ m.submit(P ~ '.request_parts.confirm', 'Request Parts', leads_to=[P ~ '[status=Waiting Parts]'], invalid_to=[P ~ '[status=In Progress,modal=request_parts]']) }}
+{{ m.link(P ~ '.request_parts.cancel', 'Cancel', durl, leads_to=[here], cls='btn') }}
+</div>
+{% endcall %}
+{% endcall %}
+{% elif modal == 'resolve' %}
+{% call m.modal('Resolve Ticket ' ~ ticket.ticket_no, durl, P ~ '.resolve.close', here) %}
+{% call m.form('resolve-form', url_for('tickets.resolve', ticket_id=ticket.id)) %}
+{{ m.error_summary(modal_errors) }}
+{{ m.fields(resolve_form, modal_values, modal_errors, prefix=P ~ '.resolve') }}
+<div class="{{ mut.attr_class('btn-row') }}">
+{{ m.submit(P ~ '.resolve.confirm', 'Resolve', leads_to=[P ~ '[status=Resolved]'], invalid_to=[P ~ '[status=In Progress,modal=resolve]']) }}
+{{ m.link(P ~ '.resolve.cancel', 'Cancel', durl, leads_to=[here], cls='btn') }}
+</div>
+{% endcall %}
+{% endcall %}
+{% endif %}
+{% endblock %}

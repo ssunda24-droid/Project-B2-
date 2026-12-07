@@ -1,0 +1,11 @@
+{% extends 'base.html' %}
+{% set title = 'Service Tickets' %}
+{% set P = 'tickets.list' %}
+{% block content %}
+<div class="{{ mut.attr_class('toolbar') }}">
+{% if can('tickets.edit') %}{{ m.link(P ~ '.new', 'New Ticket', url_for('tickets.new'), leads_to=['tickets.form[mode=new,customer=unselected]'], cls='btn primary') }}{% endif %}
+</div>
+{{ m.filter_bar(spec, P, args, opts) }}
+{{ m.data_table(spec, P, rows, sort, dir, empty_text='No tickets match your filters.') }}
+{{ m.pager(P, pg) }}
+{% endblock %}

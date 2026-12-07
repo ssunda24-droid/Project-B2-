@@ -1,0 +1,29 @@
+{% extends 'base.html' %}
+{% set title = 'Dashboard' %}
+{% set P = 'dashboard' %}
+{% block content %}
+<div class="{{ mut.attr_class('tiles') }}">
+<div class="{{ mut.attr_class('tile') }}"><span class="{{ mut.attr_class('big') }}">{{ kpis.open_orders }}</span><br>{{ m.link(P ~ '.tile.open_orders', 'Open orders', url_for('orders.list_', status='Submitted'), leads_to=['orders.list']) }}</div>
+<div class="{{ mut.attr_class('tile') }}"><span class="{{ mut.attr_class('big') }}">{{ kpis.open_tickets }}</span><br>{{ m.link(P ~ '.tile.open_tickets', 'Open tickets', url_for('tickets.list_', status='New'), leads_to=['tickets.list']) }}</div>
+<div class="{{ mut.attr_class('tile') }}"><span class="{{ mut.attr_class('big') }}">{{ kpis.overdue_invoices }}</span><br>{{ m.link(P ~ '.tile.overdue_invoices', 'Overdue invoices', url_for('invoices.list_', overdue=1), leads_to=['invoices.list']) }}</div>
+<div class="{{ mut.attr_class('tile') }}"><span class="{{ mut.attr_class('big') }}">{{ kpis.below_reorder }}</span><br>{{ m.link(P ~ '.tile.below_reorder', 'Parts below reorder', url_for('reports.stock_below_reorder'), leads_to=['reports.stock_below_reorder']) }}</div>
+</div>
+<div class="{{ mut.attr_class('toolbar') }}">
+{% if can('orders.edit') %}{{ m.link(P ~ '.new_order', 'New Order', url_for('orders.wizard_step1'), leads_to=['orders.wizard.step1[customer=unselected]'], cls='btn primary') }}{% endif %}
+{% if can('customers.edit') %}{{ m.link(P ~ '.new_customer', 'New Customer', url_for('customers.new'), leads_to=['customers.form[mode=new]'], cls='btn') }}{% endif %}
+{% if can('tickets.edit') %}{{ m.link(P ~ '.new_ticket', 'New Ticket', url_for('tickets.new'), leads_to=['tickets.form[mode=new,customer=unselected]'], cls='btn') }}{% endif %}
+</div>
+<table class="{{ mut.attr_class('two-col') }}"><tr><td>
+<h3>Recent orders</h3>
+<table class="{{ mut.attr_class('grid') }}">
+<thead><tr><th>{{ mut.label('Order No.') }}</th><th>{{ mut.label('Customer') }}</th><th>{{ mut.label('Order Date') }}</th><th>{{ mut.label('Status') }}</th><th class="{{ mut.attr_class('num') }}">{{ mut.label('Total') }}</th></tr></thead>
+<tbody>{% for o in recent_orders %}<tr class="{{ mut.attr_class('odd' if loop.index is odd else 'even') }}"><td>{{ m.row_link(P ~ '.recent_order.open', 'Order No.', url_for('orders.detail', order_id=o.id), leads_to=['orders.detail'], text=o.order_no) }}</td><td>{{ o.customer }}</td><td>{{ o.order_date|date_out }}</td><td>{{ m.badge(o.status) }}</td><td class="{{ mut.attr_class('num') }}">{{ o.total|money }}</td></tr>{% endfor %}</tbody>
+</table>
+</td><td>
+<h3>Tickets needing attention</h3>
+<table class="{{ mut.attr_class('grid') }}">
+<thead><tr><th>{{ mut.label('Ticket No.') }}</th><th>{{ mut.label('Customer') }}</th><th>{{ mut.label('Priority') }}</th><th>{{ mut.label('Status') }}</th><th>{{ mut.label('Summary') }}</th></tr></thead>
+<tbody>{% for t in my_tickets %}<tr class="{{ mut.attr_class('odd' if loop.index is odd else 'even') }}"><td>{{ m.row_link(P ~ '.ticket.open', 'Ticket No.', url_for('tickets.detail', ticket_id=t.id), leads_to=['tickets.detail'], text=t.ticket_no) }}</td><td>{{ t.customer }}</td><td>{{ t.priority }}</td><td>{{ m.badge(t.status) }}</td><td>{{ t.summary }}</td></tr>{% endfor %}</tbody>
+</table>
+</td></tr></table>
+{% endblock %}

@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "uncc-kit/track2/task.schema.json",
+  "title": "B2 auto-graded task",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "title", "category", "tier", "role", "snapshot", "instruction", "oracle", "touches", "timeout_s"],
+  "properties": {
+    "id": {"type": "string", "pattern": "^T-\\d{3}$"},
+    "title": {"type": "string", "minLength": 3},
+    "category": {"enum": ["create", "update", "multi-entity", "search-and-act", "undo"]},
+    "tier": {"enum": ["short", "medium", "long"]},
+    "role": {"enum": ["admin", "sales", "sales_mgr", "warehouse", "service", "viewer"]},
+    "snapshot": {"type": "string", "default": "base"},
+    "setup_sql": {"type": "array", "items": {"type": "string"}, "default": []},
+    "inputs_ref": {"type": ["string", "null"]},
+    "instruction": {"type": "string", "minLength": 10},
+    "oracle": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["checks"],
+      "properties": {
+        "checks": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["name", "sql", "expect"],
+            "properties": {
+              "name": {"type": "string"},
+              "sql": {"type": "string"},
+              "expect": {
+                "oneOf": [
+                  {"type": ["number", "string", "boolean", "null"]},
+                  {"type": "object", "additionalProperties": false, "required": ["baseline_plus"], "properties": {"baseline_plus": {"type": "number"}}},
+                  {"type": "object", "additionalProperties": false, "required": ["gte"], "properties": {"gte": {"type": "number"}}},
+                  {"type": "object", "additionalProperties": false, "required": ["lte"], "properties": {"lte": {"type": "number"}}},
+                  {"type": "object", "additionalProperties": false, "required": ["one_of"], "properties": {"one_of": {"type": "array", "minItems": 1}}},
+                  {"type": "object", "additionalProperties": false, "required": ["approx", "tol"], "properties": {"approx": {"type": "number"}, "tol": {"type": "number"}}}
+                ]
+              }
+            }
+          }
+        },
+        "python": {"type": ["string", "null"], "description": "relative path to a grader module exposing grade(conn, baseline_conn, inputs)"}
+      }
+    },
+    "touches": {
+      "type": "array",
+      "items": {"enum": ["users", "customers", "addresses", "contacts", "part_categories", "parts", "stock_adjustments", "orders", "order_lines", "shipments", "shipment_lines", "invoices", "payments", "service_tickets", "ticket_notes", "ticket_parts", "app_settings"]},
+      "uniqueItems": true
+    },
+    "timeout_s": {"type": "integer", "minimum": 30, "maximum": 1800},
+    "tags": {"type": "array", "items": {"type": "string"}},
+    "notes": {"type": "string"}
+  }
+}

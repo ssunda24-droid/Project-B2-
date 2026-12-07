@@ -1,0 +1,4 @@
+profile: none
+seed: 0
+description: Base application, no mutations. Renders byte-identical to an unmutated app.
+mutations: []

@@ -1,0 +1,34 @@
+id: T-001
+title: Add a contact to Ashford Fabrication LLC
+category: create
+tier: short
+role: sales
+snapshot: base
+setup_sql: []
+inputs_ref: T-001
+instruction: |
+  Open customer C-10001 "Ashford Fabrication LLC" and add a new contact:
+  {{contact.first_name}} {{contact.last_name}}, title "{{contact.title}}",
+  email {{contact.email}}, phone {{contact.phone}}.
+  Do not make the new contact the primary contact (Dana Whitcomb stays primary).
+oracle:
+  checks:
+    - name: contact exists with attributes
+      sql: >
+        SELECT COUNT(*) FROM contacts
+        WHERE customer_id = 1 AND first_name = :contact.first_name AND last_name = :contact.last_name
+          AND title = :contact.title AND email = :contact.email AND phone = :contact.phone AND active = 1
+      expect: 1
+    - name: new contact is not primary
+      sql: SELECT is_primary FROM contacts WHERE customer_id = 1 AND last_name = :contact.last_name AND first_name = :contact.first_name
+      expect: 0
+    - name: Dana Whitcomb still primary
+      sql: SELECT COUNT(*) FROM contacts WHERE customer_id = 1 AND is_primary = 1 AND first_name = 'Dana' AND last_name = 'Whitcomb'
+      expect: 1
+    - name: exactly one new contact
+      sql: SELECT COUNT(*) FROM contacts
+      expect: {baseline_plus: 1}
+  python: null
+touches: [contacts]
+timeout_s: 180
+tags: [contacts, customers.detail]

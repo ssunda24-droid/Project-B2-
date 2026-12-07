@@ -1,0 +1,24 @@
+{% extends ('base.html' if user() else 'bare.html') %}
+{% block content %}
+<div class="{{ mut.attr_class('error-page') }}">
+{% if not user() %}<h1>{{ title }}</h1>{% endif %}
+<p class="{{ mut.attr_class('code') }}">HTTP {{ code }}</p>
+{% if code == 403 %}
+<p>You do not have permission to view this page. Your role does not allow this action.</p>
+{% elif code == 404 %}
+<p>The page or record you requested does not exist.</p>
+{% elif code == 400 %}
+<p>{{ message or 'The request could not be processed.' }}</p>
+<p class="{{ mut.attr_class('muted') }}">This usually happens when a form is submitted twice (for example by refreshing after a save). Go back and load the form again.</p>
+{% elif code == 415 %}
+<p>This application does not accept JSON requests. Use the web interface.</p>
+{% else %}
+<p>{{ message or 'An unexpected error occurred.' }}</p>
+{% endif %}
+{% if user() %}
+<p>{{ m.link('errors.dashboard', 'Return to Dashboard', url_for('dashboard.index'), leads_to=['dashboard']) }}</p>
+{% else %}
+<p><a href="{{ url_for('auth.login') }}">Sign in</a></p>
+{% endif %}
+</div>
+{% endblock %}

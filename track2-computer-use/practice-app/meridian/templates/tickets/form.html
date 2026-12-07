@@ -1,0 +1,18 @@
+{% extends 'base.html' %}
+{% set title = ('Edit Ticket ' ~ ticket.ticket_no) if ticket else 'New Ticket' %}
+{% set P = 'tickets.form' %}
+{% set back_node = ('tickets.detail[status=' ~ ticket.status ~ ']') if ticket else 'tickets.list' %}
+{% set back_url = url_for('tickets.detail', ticket_id=ticket.id) if ticket else url_for('tickets.list_') %}
+{% block content %}
+{{ m.error_summary(errors) }}
+{% call m.form(spec.id, request.path) %}
+{% if ticket %}<p class="{{ mut.attr_class('muted') }}">Ticket {{ ticket.ticket_no }} &middot; {{ m.badge(ticket.status) }}</p>{% endif %}
+<p class="{{ mut.attr_class('hint') }}">Selecting a customer reloads the page with its site addresses and contacts.</p>
+{{ m.fields(spec, values, errors, prefix=P, opts=opts, skip=([] if customer_selected else ['site_address_id', 'contact_id'])) }}
+<div class="{{ mut.attr_class('btn-row') }}">
+{{ m.submit(P ~ '.save', spec.submit_label, leads_to=[('tickets.detail[status=' ~ ticket.status ~ ']') if ticket else 'tickets.detail[status=New]'], invalid_to=[P ~ '[mode=' ~ mode ~ ',customer=' ~ ('selected' if customer_selected else 'unselected') ~ ',validation=error]']) }}
+{{ m.link(P ~ '.cancel', 'Cancel', back_url, leads_to=[back_node], cls='btn') }}
+<span class="{{ mut.attr_class('req-note') }}">* required</span>
+</div>
+{% endcall %}
+{% endblock %}

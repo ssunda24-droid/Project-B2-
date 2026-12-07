@@ -1,0 +1,9 @@
+{% extends 'base.html' %}
+{% set title = 'Invoices' %}
+{% set P = 'invoices.list' %}
+{% block content %}
+<p class="{{ mut.attr_class('muted') }}">Invoices are created from a Shipped order (open the order and choose Create Invoice).</p>
+{{ m.filter_bar(spec, P, args) }}
+{{ m.data_table(spec, P, rows, sort, dir, empty_text='No invoices match your filters.') }}
+{{ m.pager(P, pg) }}
+{% endblock %}

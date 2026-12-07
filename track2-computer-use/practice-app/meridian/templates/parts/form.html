@@ -1,0 +1,17 @@
+{% extends 'base.html' %}
+{% set title = ('Edit Part ' ~ part.part_no) if part else 'New Part' %}
+{% set P = 'parts.form' %}
+{% set back_node = ('parts.detail[status=' ~ part.status ~ ']') if part else 'parts.list' %}
+{% set back_url = url_for('parts.detail', part_id=part.id) if part else url_for('parts.list_') %}
+{% block content %}
+{{ m.error_summary(errors) }}
+{% call m.form(spec.id, request.path) %}
+{% if part %}<p class="{{ mut.attr_class('muted') }}">On hand: <b>{{ part.on_hand_qty }}</b> (use Adjust Stock on the part page to change quantities)</p>{% endif %}
+{{ m.fields(spec, values, errors, prefix=P, opts=opts, skip=(['on_hand_qty'] if part else [])) }}
+<div class="{{ mut.attr_class('btn-row') }}">
+{{ m.submit(P ~ '.save', spec.submit_label, leads_to=['parts.detail'], invalid_to=[P ~ '[mode=' ~ mode ~ ',validation=error]']) }}
+{{ m.link(P ~ '.cancel', 'Cancel', back_url, leads_to=[back_node], cls='btn') }}
+<span class="{{ mut.attr_class('req-note') }}">* required</span>
+</div>
+{% endcall %}
+{% endblock %}

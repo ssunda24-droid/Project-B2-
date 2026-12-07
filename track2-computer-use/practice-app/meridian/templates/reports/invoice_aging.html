@@ -1,0 +1,16 @@
+{% extends 'base.html' %}
+{% set title = 'Invoice Aging' %}
+{% set P = 'reports.invoice_aging' %}
+{% block content %}
+<p class="{{ mut.attr_class('muted') }}">Open and partially paid invoices as of {{ today|date_out }}, bucketed by days past due.</p>
+<table class="{{ mut.attr_class('grid') }}">
+<thead><tr><th>{{ mut.label('Customer') }}</th><th class="{{ mut.attr_class('num') }}">Invoices</th>{% for b in buckets %}<th class="{{ mut.attr_class('num') }}">{{ b|capitalize }}</th>{% endfor %}<th class="{{ mut.attr_class('num') }}">{{ mut.label('Total') }}</th></tr></thead>
+<tbody>
+{% for e in lines %}<tr class="{{ mut.attr_class('odd' if loop.index is odd else 'even') }}"><td>{{ m.row_link(P ~ '.customer.open', 'Customer', url_for('customers.detail', customer_id=e.id), leads_to=['customers.detail'], text=e.customer_no ~ ' ' ~ e.customer) }}</td><td class="{{ mut.attr_class('num') }}">{{ e.count }}</td>{% for b in buckets %}<td class="{{ mut.attr_class('num') }}">{{ e[b]|money }}</td>{% endfor %}<td class="{{ mut.attr_class('num') }}"><b>{{ e.total|money }}</b></td></tr>
+{% else %}<tr><td colspan="8" class="{{ mut.attr_class('empty') }}">No open invoices.</td></tr>{% endfor %}
+</tbody>
+<tfoot><tr><th>Total</th><th></th>{% for b in buckets %}<th class="{{ mut.attr_class('num') }}">{{ totals[b]|money }}</th>{% endfor %}<th class="{{ mut.attr_class('num') }}">{{ totals.total|money }}</th></tr></tfoot>
+</table>
+{{ m.link(P ~ '.overdue', 'View overdue invoices', url_for('invoices.list_', overdue=1), leads_to=['invoices.list']) }} &middot;
+{{ m.link(P ~ '.back', 'All reports', url_for('reports.index'), leads_to=['reports.index']) }}
+{% endblock %}

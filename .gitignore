@@ -1,0 +1,59 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+.venv*/
+venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+build/
+dist/
+
+# Real telemetry must never be committed
+*.real.csv
+*.real.jsonl
+out-real/
+
+# Runtime state of the practice app (base snapshot IS committed)
+track2-computer-use/practice-app/meridian/data/live.sqlite
+track2-computer-use/practice-app/meridian/data/live.sqlite-journal
+track2-computer-use/practice-app/meridian/data/snapshots/*
+!track2-computer-use/practice-app/meridian/data/snapshots/base.sqlite
+!track2-computer-use/practice-app/meridian/data/snapshots/seed_manifest.json
+
+# Runner and gateway outputs
+results/
+**/out/access_log.*
+**/runs/
+*.log
+
+# Playwright artifacts
+trace.zip
+test-results/
+playwright-report/
+
+# OSS app volume snapshots are large; keep the small manifests only
+track2-computer-use/oss-apps/*/snapshots/*.tar
+track2-computer-use/oss-apps/*/snapshots/*.tgz
+
+# Secrets and local config
+.env
+.env.*
+!.env.example
+*.pfx
+*.pem
+*.key
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Offline wheel cache
+wheels/
+
+# Gateway run outputs (smoke access logs)
+track1-a2a/gateway/out/

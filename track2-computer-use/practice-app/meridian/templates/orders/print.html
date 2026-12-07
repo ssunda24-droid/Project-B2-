@@ -1,0 +1,24 @@
+{% extends 'bare.html' %}
+{% set title = 'Order ' ~ order.order_no %}
+{% set P = 'orders.print' %}
+{% block content %}
+<div class="{{ mut.attr_class('print-view') }}">
+<h1>{{ settings().company_name }} - Sales Order {{ order.order_no }}</h1>
+<p>Status: {{ order.status }} &middot; Order date: {{ order.order_date|date_out }} &middot; PO: {{ order.po_number or '-' }} &middot; Priority: {{ order.priority }}</p>
+<table class="{{ mut.attr_class('two-col') }}"><tr><td>
+<h3>Sold To</h3>
+<p>{{ customer.customer_no }} {{ customer.name }}<br>Terms {{ customer.payment_terms }}</p>
+</td><td>
+<h3>Ship To</h3>
+<p>{% if ship_to %}{% if ship_to.label %}{{ ship_to.label }}<br>{% endif %}{{ ship_to.line1 }}{% if ship_to.line2 %}, {{ ship_to.line2 }}{% endif %}<br>{{ ship_to.city }}, {{ ship_to.state }} {{ ship_to.postal_code }}, {{ ship_to.country }}{% endif %}</p>
+</td></tr></table>
+<table class="{{ mut.attr_class('grid') }}">
+<thead><tr><th>#</th><th>Part No.</th><th>Description</th><th class="{{ mut.attr_class('num') }}">Qty</th><th>UOM</th><th class="{{ mut.attr_class('num') }}">Unit Price</th><th class="{{ mut.attr_class('num') }}">Disc %</th><th class="{{ mut.attr_class('num') }}">Line Total</th></tr></thead>
+<tbody>{% for ln in lines %}<tr><td>{{ ln.line_no }}</td><td>{{ ln.part_no }}</td><td>{{ ln.description }}</td><td class="{{ mut.attr_class('num') }}">{{ ln.qty }}</td><td>{{ ln.uom }}</td><td class="{{ mut.attr_class('num') }}">{{ ln.unit_price|money }}</td><td class="{{ mut.attr_class('num') }}">{{ '%g'|format(ln.discount_pct) }}</td><td class="{{ mut.attr_class('num') }}">{{ ln.line_total|money }}</td></tr>{% endfor %}</tbody>
+</table>
+<p style="text-align:right">Subtotal {{ order.subtotal|money }}<br>Tax {{ order.tax|money }}<br><b>Total {{ order.total|money }}</b></p>
+{% if order.notes %}<p>Notes: {{ order.notes }}</p>{% endif %}
+{% set pb = el(P ~ '.print', 'button', 'Print') %}
+<p><button type="button" id="{{ pb.dom_id }}" class="{{ mut.attr_class('btn') }}" data-print="1"{{ pb.attrs }}>{{ pb.name }}</button></p>
+</div>
+{% endblock %}

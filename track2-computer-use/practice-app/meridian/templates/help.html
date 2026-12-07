@@ -1,0 +1,27 @@
+{% extends 'base.html' %}
+{% set title = 'About' if about else 'Help' %}
+{% set P = 'help' %}
+{% block content %}
+{% set me = user() %}
+{% if about %}
+<p><b>{{ settings().company_name }}</b> version {{ version }}. A fictional industrial parts order desk and field-service ticket system used for training. All data is synthetic.</p>
+{% endif %}
+<h3 id="profile">Your profile</h3>
+{{ m.kv([('Username', me.username), ('Full name', me.full_name), ('Email', me.email), ('Role', me.role), ('Last login', me.last_login_at|datetime_out)]) }}
+<h3>Modules</h3>
+<ul>
+<li><b>Sales</b>: Customers (contacts, addresses, holds), Orders (3-step order entry wizard, approvals, holds, cancellation), Invoices (payments, void).</li>
+<li><b>Inventory</b>: Parts (categories, stock adjustments), Shipments (planned, shipped, delivered).</li>
+<li><b>Service</b>: Tickets (assignment, parts requests, resolution, notes).</li>
+<li><b>Reports</b>: Sales by region, stock below reorder (CSV export), invoice aging.</li>
+<li><b>Admin</b>: Users, settings, audit log.</li>
+</ul>
+<h3>Tips</h3>
+<ul>
+<li>Dates are entered as MM/DD/YYYY; amounts as $1,234.50.</li>
+<li>Fields marked * are required.</li>
+<li>Do not refresh a page after saving; use the links instead. Refreshing re-submits the form and is rejected.</li>
+<li>Your session expires after {{ settings().session_timeout_min }} minutes without activity.</li>
+</ul>
+{{ m.link(P ~ '.dashboard', 'Return to Dashboard', url_for('dashboard.index'), leads_to=['dashboard']) }}
+{% endblock %}

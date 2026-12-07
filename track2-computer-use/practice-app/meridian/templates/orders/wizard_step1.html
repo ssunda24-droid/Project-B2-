@@ -1,0 +1,23 @@
+{% extends 'base.html' %}
+{% set title = 'New Order - Step 1 of 3: Customer' %}
+{% set P = 'orders.wizard.step1' %}
+{% block content %}
+<div class="{{ mut.attr_class('wizard-steps') }}"><span class="{{ mut.attr_class('step current') }}">1. Customer</span><span class="{{ mut.attr_class('step') }}">2. Lines</span><span class="{{ mut.attr_class('step') }}">3. Review</span></div>
+{{ m.error_summary(errors) }}
+{% call m.form('wizard-step1', url_for('orders.wizard_step1'), wiz=draft.token) %}
+<table class="{{ mut.attr_class('form-grid') }}">
+{% set ce = el(P ~ '.customer_id', 'select', 'Customer', input_name='customer_id', required=True, options=customer_options, leads_to=[P ~ '[customer=selected]'], action='select') %}
+<tr class="{{ mut.attr_class('fld') }}{% if errors.customer_id %} {{ mut.attr_class('has-error') }}{% endif %}"><th>{{ m.label_tag(ce, {'required': True}) }}</th><td><select id="{{ ce.dom_id }}" name="{{ ce.input_name }}" data-autosubmit="1"{{ ce.attrs }}><option value="">-- select customer --</option>{% for v, l in ce.options %}<option value="{{ v }}"{% if values.customer_id == v %} selected{% endif %}>{{ l }}</option>{% endfor %}</select>{% if errors.customer_id %} <span class="{{ mut.attr_class('err') }}">{{ errors.customer_id }}</span>{% endif %} <span class="{{ mut.attr_class('hint') }}">Selecting a customer reloads the page with its contacts and addresses.</span></td></tr>
+{% if draft.customer_id %}
+{% set co = el(P ~ '.contact_id', 'select', 'Contact', input_name='contact_id', options=contact_options) %}
+<tr class="{{ mut.attr_class('fld') }}{% if errors.contact_id %} {{ mut.attr_class('has-error') }}{% endif %}"><th>{{ m.label_tag(co, {'required': False}) }}</th><td><select id="{{ co.dom_id }}" name="{{ co.input_name }}"{{ co.attrs }}><option value="">-- none --</option>{% for v, l in co.options %}<option value="{{ v }}"{% if values.contact_id == v %} selected{% endif %}>{{ l }}</option>{% endfor %}</select>{% if errors.contact_id %} <span class="{{ mut.attr_class('err') }}">{{ errors.contact_id }}</span>{% endif %}</td></tr>
+{% set sh = el(P ~ '.ship_to_address_id', 'select', 'Ship To', input_name='ship_to_address_id', required=True, options=ship_options) %}
+<tr class="{{ mut.attr_class('fld') }}{% if errors.ship_to_address_id %} {{ mut.attr_class('has-error') }}{% endif %}"><th>{{ m.label_tag(sh, {'required': True}) }}</th><td><select id="{{ sh.dom_id }}" name="{{ sh.input_name }}"{{ sh.attrs }}><option value="">-- select address --</option>{% for v, l in sh.options %}<option value="{{ v }}"{% if values.ship_to_address_id == v %} selected{% endif %}>{{ l }}</option>{% endfor %}</select>{% if errors.ship_to_address_id %} <span class="{{ mut.attr_class('err') }}">{{ errors.ship_to_address_id }}</span>{% endif %}</td></tr>
+{% endif %}
+</table>
+<div class="{{ mut.attr_class('btn-row') }}">
+{{ m.submit(P ~ '.next', 'Next', leads_to=['orders.wizard.step2[lines=0]'], invalid_to=[P ~ '[customer=' ~ ('selected' if draft.customer_id else 'unselected') ~ ',validation=error]'], mutating=False, name='_action', value='next') }}
+{{ m.link(P ~ '.cancel', 'Cancel', url_for('dashboard.index'), leads_to=['dashboard'], cls='btn') }}
+</div>
+{% endcall %}
+{% endblock %}

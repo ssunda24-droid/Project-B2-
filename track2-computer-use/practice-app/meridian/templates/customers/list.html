@@ -1,0 +1,11 @@
+{% extends 'base.html' %}
+{% set title = 'Customers' %}
+{% set P = 'customers.list' %}
+{% block content %}
+<div class="{{ mut.attr_class('toolbar') }}">
+{% if can('customers.edit') %}{{ m.link(P ~ '.new', 'New Customer', url_for('customers.new'), leads_to=['customers.form[mode=new]'], cls='btn primary') }}{% endif %}
+</div>
+{{ m.filter_bar(spec, P, args) }}
+{{ m.data_table(spec, P, rows, sort, dir, empty_text='No customers match your filters.') }}
+{{ m.pager(P, pg) }}
+{% endblock %}

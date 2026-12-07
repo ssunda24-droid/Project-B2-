@@ -1,0 +1,39 @@
+id: T-015
+title: Pick and ship order SO-2026-00003 in full
+category: multi-entity
+tier: medium
+role: warehouse
+snapshot: base
+setup_sql: []
+inputs_ref: T-015
+instruction: |
+  Order SO-2026-00003 (Delmar Process Systems) is Approved. Start picking, then create one shipment
+  covering both lines in full (HX-1001-A x 1, FM-4001-N x 1) with carrier {{shipment.carrier}}.
+  Mark the shipment as shipped with tracking number {{shipment.tracking_no}} and ship date {{shipment.ship_date}}.
+oracle:
+  checks:
+    - name: order shipped
+      sql: SELECT COUNT(*) FROM orders WHERE id = 3 AND status = 'Shipped' AND shipped_at IS NOT NULL
+      expect: 1
+    - name: shipment recorded with carrier, tracking and date
+      sql: >
+        SELECT COUNT(*) FROM shipments
+        WHERE order_id = 3 AND carrier = :shipment.carrier AND TRIM(tracking_no) = :shipment.tracking_no
+          AND status = 'Shipped' AND ship_date = :shipment.ship_date_iso AND created_by = 5
+      expect: 1
+    - name: shipment covers both lines
+      sql: >
+        SELECT COUNT(*) FROM shipment_lines sl JOIN shipments s ON s.id = sl.shipment_id
+        JOIN order_lines l ON l.id = sl.order_line_id
+        WHERE s.order_id = 3 AND sl.qty = 1 AND l.part_id IN (1, 5)
+      expect: 2
+    - name: both lines fully shipped
+      sql: SELECT COUNT(*) FROM order_lines WHERE order_id = 3 AND qty_shipped = qty
+      expect: 2
+    - name: exactly one new shipment
+      sql: SELECT COUNT(*) FROM shipments
+      expect: {baseline_plus: 1}
+  python: null
+touches: [orders, order_lines, shipments, shipment_lines]
+timeout_s: 300
+tags: [orders.detail, shipments.new, shipments.detail, modal]

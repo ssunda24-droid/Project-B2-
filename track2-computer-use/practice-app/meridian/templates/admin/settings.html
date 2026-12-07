@@ -1,0 +1,16 @@
+{% extends 'base.html' %}
+{% set title = 'Settings' %}
+{% set P = 'admin.settings' %}
+{% block content %}
+{% if saved %}<div class="{{ mut.attr_class('flash ok') }}">Settings saved.</div>{% endif %}
+{{ m.error_summary(errors) }}
+{% call m.form(spec.id, url_for('admin.settings')) %}
+{{ m.fields(spec, values, errors, prefix=P) }}
+<div class="{{ mut.attr_class('btn-row') }}">
+{{ m.submit(P ~ '.save', spec.submit_label, leads_to=[P ~ '[saved]'], invalid_to=[P]) }}
+{{ m.link(P ~ '.cancel', 'Cancel', url_for('dashboard.index'), leads_to=['dashboard'], cls='btn') }}
+<span class="{{ mut.attr_class('req-note') }}">* required</span>
+</div>
+{% endcall %}
+<p class="{{ mut.attr_class('muted') }}">The session timeout applies to every user immediately. The business date is used as "today" for new documents.</p>
+{% endblock %}

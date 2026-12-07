@@ -1,0 +1,19 @@
+{% extends 'base.html' %}
+{% set title = 'Stock Below Reorder Point' %}
+{% set P = 'reports.stock_below_reorder' %}
+{% block content %}
+<div class="{{ mut.attr_class('toolbar') }}">
+{% call m.form('export-form', url_for('reports.stock_below_reorder_export'), cls='inline') %}
+{{ m.submit(P ~ '.export_csv', 'Export CSV', leads_to=['reports.stock_below_reorder.export'], mutating=False, cls='btn') }}
+{% endcall %}
+{{ m.link(P ~ '.back', 'All reports', url_for('reports.index'), leads_to=['reports.index'], cls='btn') }}
+</div>
+<table class="{{ mut.attr_class('grid') }}">
+<thead><tr><th>{{ mut.label('Part No.') }}</th><th>{{ mut.label('Description') }}</th><th>{{ mut.label('Category') }}</th><th>{{ mut.label('UOM') }}</th><th class="{{ mut.attr_class('num') }}">{{ mut.label('On Hand') }}</th><th class="{{ mut.attr_class('num') }}">{{ mut.label('Reorder Point') }}</th><th class="{{ mut.attr_class('num') }}">{{ mut.label('Shortfall') }}</th></tr></thead>
+<tbody>
+{% for r in rows %}<tr class="{{ mut.attr_class('odd' if loop.index is odd else 'even') }}"><td>{{ m.row_link(P ~ '.part.open', 'Part No.', url_for('parts.detail', part_id=r.id), leads_to=['parts.detail'], text=r.part_no) }}</td><td>{{ r.description }}</td><td>{{ r.category }}</td><td>{{ r.uom }}</td><td class="{{ mut.attr_class('num') }}">{{ r.on_hand_qty }}</td><td class="{{ mut.attr_class('num') }}">{{ r.reorder_point }}</td><td class="{{ mut.attr_class('num') }}">{{ r.shortfall }}</td></tr>
+{% else %}<tr><td colspan="7" class="{{ mut.attr_class('empty') }}">No parts are below their reorder point.</td></tr>{% endfor %}
+</tbody>
+</table>
+<p class="{{ mut.attr_class('muted') }}">{{ rows|length }} part{{ '' if rows|length == 1 else 's' }} below reorder point.</p>
+{% endblock %}

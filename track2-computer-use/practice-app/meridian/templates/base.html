@@ -1,0 +1,91 @@
+{% import 'macros.html' as m %}
+{%- set S = settings() -%}
+{%- set me = user() -%}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>{% block title %}{{ title }}{% endblock %} - {{ S.company_name }}</title>
+<link rel="stylesheet" type="text/css" href="{{ url_for('theme_css') }}">
+{% if sim_flags %}<meta name="sim-flags" content="{{ sim_flags|tojson|forceescape }}">{% endif %}
+</head>
+<body{% if hints() %} data-page="{{ page_node_id() }}"{% endif %}>
+<table class="{{ mut.attr_class('layout') }}" id="{{ mut.attr_id('layout') }}" cellspacing="0" cellpadding="0">
+<tr><td class="{{ mut.attr_class('hdr') }}">
+  <table class="{{ mut.attr_class('hdr-row') }}" cellspacing="0" cellpadding="0"><tr>
+    <td class="{{ mut.attr_class('brand') }}">{{ m.link('_global.brand', S.company_name, url_for('dashboard.index'), leads_to=['dashboard'], cls='brand-link') }}</td>
+    <td class="{{ mut.attr_class('quick') }}">
+      {% call m.form('quick-search', url_for('search.results'), method='get', cls='quick-search') %}
+      {% set e = el('_global.search.q', 'text', 'Search', input_name='q') %}
+      <input type="text" name="q" id="{{ e.dom_id }}" size="18" data-quick-search placeholder="{{ e.name }}" title="{{ e.name }}"{{ e.attrs }}>
+      {{ m.submit('_global.search.go', 'Go', leads_to=['search.results'], mutating=False, cls='btn small') }}
+      {% endcall %}
+    </td>
+    <td class="{{ mut.attr_class('who') }}">
+      <span class="{{ mut.attr_class('who-name') }}">{{ me.full_name }} ({{ me.role }})</span>
+      <span class="{{ mut.attr_class('nav-group') }}" data-nav-group>{{ m.menu('_global.user', 'Account') }}
+        <span class="{{ mut.attr_class('menu-items') }}" data-menu-items>
+          {{ m.link('_global.user.profile', 'Profile', url_for('help.help_page') ~ '#profile', leads_to=['help']) }}
+          {{ m.action('_global.user.logout', 'Logout', url_for('auth.logout'), leads_to=['auth.login'], mutating=False, cls='linkish') }}
+        </span>
+      </span>
+    </td>
+  </tr></table>
+</td></tr>
+<tr><td class="{{ mut.attr_class('navbar') }}">
+  {%- set NAV = {
+      'customers': ('Customers', url_for('customers.list_'), 'customers.list', '_global.nav.sales.customers', none),
+      'orders': ('Orders', url_for('orders.list_'), 'orders.list', '_global.nav.sales.orders', none),
+      'invoices': ('Invoices', url_for('invoices.list_'), 'invoices.list', '_global.nav.sales.invoices', none),
+      'parts': ('Parts', url_for('parts.list_'), 'parts.list', '_global.nav.inventory.parts', none),
+      'shipments': ('Shipments', url_for('shipments.list_'), 'shipments.list', '_global.nav.inventory.shipments', none),
+      'tickets': ('Tickets', url_for('tickets.list_'), 'tickets.list', '_global.nav.service.tickets', none),
+      'users': ('Users', url_for('admin.users'), 'admin.users.list', '_global.nav.admin.users', 'admin'),
+      'settings': ('Settings', url_for('admin.settings'), 'admin.settings', '_global.nav.admin.settings', 'admin'),
+      'audit': ('Audit Log', url_for('admin.audit'), 'admin.audit', '_global.nav.admin.audit', 'admin'),
+  } -%}
+  {%- for key, label, items in mut.nav() %}
+    {%- if items is none %}
+      {{ m.link('_global.nav.reports', 'Reports', url_for('reports.index'), leads_to=['reports.index'], cls='nav-link') }}
+    {%- else %}
+      {%- set visible = [] %}
+      {%- for it in items if NAV[it][4] is none or has_role(NAV[it][4]) %}{% set _ = visible.append(it) %}{% endfor %}
+      {%- if visible %}
+        {%- if label is none %}
+          {{ m.link(NAV[visible[0]][3], NAV[visible[0]][0], NAV[visible[0]][1], leads_to=[NAV[visible[0]][2]], cls='nav-link') }}
+        {%- else %}
+      <span class="{{ mut.attr_class('nav-group') }}" data-nav-group>{{ m.menu('_global.nav.' ~ key, label) }}
+        <span class="{{ mut.attr_class('menu-items') }}" data-menu-items>
+          {%- for it in visible %}
+          {{ m.link(NAV[it][3], NAV[it][0], NAV[it][1], leads_to=[NAV[it][2]]) }}
+          {%- endfor %}
+        </span>
+      </span>
+        {%- endif %}
+      {%- endif %}
+    {%- endif %}
+  {%- endfor %}
+</td></tr>
+{% if S.banner_text %}<tr><td class="{{ mut.attr_class('banner') }}">{{ S.banner_text }}</td></tr>{% endif %}
+{%- set d = wizard_draft() %}
+{% if d %}<tr><td class="{{ mut.attr_class('wiz-banner') }}">Order in progress (step {{ d.step }} of 3).
+  {{ m.link('_global.wizard.resume', 'Resume order', url_for('orders.wizard_step' ~ d.step), leads_to=['orders.wizard.step' ~ d.step]) }}
+  {{ m.action('_global.wizard.discard', 'Discard', url_for('orders.wizard_discard'), leads_to=['dashboard'], mutating=False, cls='btn small') }}
+</td></tr>{% endif %}
+<tr><td class="{{ mut.attr_class('content') }}">
+  {%- with msgs = get_flashed_messages(with_categories=true) %}
+  {%- if msgs %}<div class="{{ mut.attr_class('flashes') }}">{% for cat, msg in msgs %}<div class="{{ mut.attr_class('flash ' ~ cat) }}">{{ msg }}</div>{% endfor %}</div>{% endif %}
+  {%- endwith %}
+  <h1>{% block heading %}{{ title }}{% endblock %}</h1>
+  {% block content %}{% endblock %}
+</td></tr>
+<tr><td class="{{ mut.attr_class('footer') }}">
+  {{ m.link('_global.footer.help', 'Help', url_for('help.help_page'), leads_to=['help']) }} |
+  {{ m.link('_global.footer.about', 'About', url_for('help.about'), leads_to=['help']) }} |
+  <span>{{ S.company_name }} v{{ app_version }} &middot; Business date {{ S.business_date|date_out }}</span>
+</td></tr>
+</table>
+<script type="text/javascript" src="{{ url_for('static', filename='legacy.js') }}"></script>
+{% if sim_flags %}<script type="text/javascript" src="{{ url_for('static', filename='sim.js') }}"></script>{% endif %}
+</body>
+</html>

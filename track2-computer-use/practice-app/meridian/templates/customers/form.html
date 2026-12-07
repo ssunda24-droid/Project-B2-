@@ -1,0 +1,17 @@
+{% extends 'base.html' %}
+{% set title = ('Edit Customer ' ~ customer.customer_no) if customer else 'New Customer' %}
+{% set P = 'customers.form' %}
+{% set back_node = ('customers.detail[status=' ~ customer.status ~ ']') if customer else 'customers.list' %}
+{% set back_url = url_for('customers.detail', customer_id=customer.id) if customer else url_for('customers.list_') %}
+{% block content %}
+{{ m.error_summary(errors) }}
+{% call m.form(spec.id, request.path) %}
+{% if customer %}<p class="{{ mut.attr_class('muted') }}">Customer No. <b>{{ customer.customer_no }}</b> &middot; Status {{ m.badge(customer.status) }}</p>{% endif %}
+{{ m.fields(spec, values, errors, prefix=P) }}
+<div class="{{ mut.attr_class('btn-row') }}">
+{{ m.submit(P ~ '.save', spec.submit_label, leads_to=[('customers.detail[status=' ~ customer.status ~ ']') if customer else 'customers.detail[status=Active]'], invalid_to=[P ~ '[mode=' ~ mode ~ ',validation=error]']) }}
+{{ m.link(P ~ '.cancel', 'Cancel', back_url, leads_to=[back_node], cls='btn') }}
+<span class="{{ mut.attr_class('req-note') }}">* required</span>
+</div>
+{% endcall %}
+{% endblock %}

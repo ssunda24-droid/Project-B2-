@@ -1,0 +1,8 @@
+{% extends 'base.html' %}
+{% set title = 'Audit Log' %}
+{% set P = 'admin.audit' %}
+{% block content %}
+{{ m.filter_bar(spec, P, args, opts) }}
+{{ m.data_table(spec, P, rows, sort, dir, empty_text='No audit entries match your filters.') }}
+{{ m.pager(P, pg) }}
+{% endblock %}

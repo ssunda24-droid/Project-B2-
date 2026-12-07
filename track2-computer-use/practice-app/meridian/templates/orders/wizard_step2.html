@@ -1,0 +1,36 @@
+{% extends 'base.html' %}
+{% set title = 'New Order - Step 2 of 3: Lines' %}
+{% set P = 'orders.wizard.step2' %}
+{% set here = P ~ '[lines=' ~ ('>0' if draft.lines else '0') ~ ']' %}
+{% set invalid_here = P ~ '[lines=' ~ ('>0' if draft.lines else '0') ~ ',validation=error]' %}
+{% block content %}
+<div class="{{ mut.attr_class('wizard-steps') }}"><span class="{{ mut.attr_class('step') }}">1. Customer</span><span class="{{ mut.attr_class('step current') }}">2. Lines</span><span class="{{ mut.attr_class('step') }}">3. Review</span></div>
+<p class="{{ mut.attr_class('muted') }}">Customer: <b>{{ customer.customer_no }} {{ customer.name }}</b></p>
+{{ m.error_summary(errors) }}
+<table class="{{ mut.attr_class('grid') }}">
+<thead><tr><th>#</th><th>{{ mut.label('Part No.') }}</th><th>{{ mut.label('Description') }}</th><th class="{{ mut.attr_class('num') }}">{{ mut.label('Qty') }}</th><th>{{ mut.label('UOM') }}</th><th class="{{ mut.attr_class('num') }}">{{ mut.label('Unit Price') }}</th><th class="{{ mut.attr_class('num') }}">{{ mut.label('Line Total') }}</th><th>Actions</th></tr></thead>
+<tbody>
+{% for ln in draft.lines %}
+<tr class="{{ mut.attr_class('odd' if loop.index is odd else 'even') }}"><td>{{ loop.index }}</td><td>{{ ln.part_no }}</td><td>{{ ln.description }}</td><td class="{{ mut.attr_class('num') }}">{{ ln.qty }}</td><td>{{ ln.uom }}</td><td class="{{ mut.attr_class('num') }}">{{ ln.unit_price|money }}</td><td class="{{ mut.attr_class('num') }}">{{ ln.line_total|money }}</td>
+<td>{{ form_begin('wizard-step2-remove', 'post') }}<form method="post" action="{{ url_for('orders.wizard_step2') }}" class="{{ mut.attr_class('inline') }}"><input type="hidden" name="_csrf" value="{{ csrf_token() }}"><input type="hidden" name="_ft" value="{{ new_form_token() }}"><input type="hidden" name="_wiz" value="{{ draft.token }}"><input type="hidden" name="_action" value="remove"><input type="hidden" name="line_idx" value="{{ loop.index0 }}">{% set r = el(P ~ '.remove_line', 'submit', 'Remove', leads_to=[P], per_row=True, mutating=False) %}<button type="submit" class="{{ mut.attr_class('linkish') }}"{{ r.attrs }}>{{ r.name }}</button></form>{{ form_end() }}</td></tr>
+{% else %}<tr><td colspan="8" class="{{ mut.attr_class('empty') }}">No lines yet. Add a part below.</td></tr>{% endfor %}
+</tbody></table>
+<table class="{{ mut.attr_class('totals') }}" align="right">
+<tr><td>Subtotal</td><td class="{{ mut.attr_class('num') }}">{{ subtotal|money }}</td></tr>
+<tr><td>Tax ({{ '%g'|format(tax_rate * 100) }}%)</td><td class="{{ mut.attr_class('num') }}">{{ tax|money }}</td></tr>
+<tr><td><b>Total</b></td><td class="{{ mut.attr_class('num') }}"><b>{{ total|money }}</b></td></tr>
+</table>
+<div style="clear:both"></div>
+{% call m.form('wizard-step2', url_for('orders.wizard_step2'), wiz=draft.token) %}
+<h3>Add line</h3>
+{% set pe = el(P ~ '.part_id', 'select', 'Part', input_name='part_id', required=True, options=part_options) %}
+{{ m.label_tag(pe, {'required': True}) }} <select id="{{ pe.dom_id }}" name="{{ pe.input_name }}"{{ pe.attrs }}><option value="">-- select part --</option>{% for v, l in pe.options %}<option value="{{ v }}"{% if values.part_id == v %} selected{% endif %}>{{ l }}</option>{% endfor %}</select>
+{% set qe = el(P ~ '.qty', 'text', 'Qty', input_name='qty', required=True) %}
+{{ m.label_tag(qe, {'required': True}) }} <input type="text" id="{{ qe.dom_id }}" name="{{ qe.input_name }}" value="{{ values.qty or '1' }}" size="5"{{ qe.attrs }}>
+{{ m.submit(P ~ '.add_line', 'Add Line', leads_to=[P ~ '[lines=>0]'], invalid_to=[invalid_here], mutating=False, cls='btn', name='_action', value='add') }}
+<div class="{{ mut.attr_class('btn-row') }}">
+{{ m.submit(P ~ '.back', 'Back', leads_to=['orders.wizard.step1[customer=selected]'], mutating=False, cls='btn', name='_action', value='back') }}
+{{ m.submit(P ~ '.next', 'Next', leads_to=['orders.wizard.step3'], invalid_to=[P ~ '[lines=0,validation=error]'], mutating=False, name='_action', value='next') }}
+</div>
+{% endcall %}
+{% endblock %}
