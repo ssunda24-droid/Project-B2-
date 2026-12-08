@@ -1,0 +1,4 @@
+task_id,category,tier,profile,severity,n,passes,pass_rate,wilson_low,wilson_high,mean_duration_s,mean_llm_steps,mean_actions
+T-015,multi-entity,medium,P1-cosmetic,S1,5,5,1.0,0.5655,1.0,9.557,1.0,20.0
+T-015,multi-entity,medium,P2-structural,S2,5,5,1.0,0.5655,1.0,13.953,2.0,21.0
+T-015,multi-entity,medium,none,S0,5,5,1.0,0.5655,1.0,7.421,0.0,19.0

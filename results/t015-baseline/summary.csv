@@ -1,0 +1,2 @@
+task_id,category,tier,profile,severity,n,passes,pass_rate,wilson_low,wilson_high,mean_duration_s,mean_llm_steps,mean_actions
+T-015,multi-entity,medium,none,S0,3,3,1.0,0.4385,1.0,7.116,0.0,18.0

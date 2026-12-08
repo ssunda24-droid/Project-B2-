@@ -1,0 +1,10 @@
+{
+  "actions": 19,
+  "llm_calls": 0,
+  "llm_steps": 0,
+  "llm_recoveries": [],
+  "scripted_steps": 19,
+  "maintenance_notices_dismissed": 0,
+  "model": "none",
+  "notes": "T-015 submitted; elapsed_s=6.38"
+}

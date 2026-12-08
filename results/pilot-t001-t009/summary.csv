@@ -1,0 +1,7 @@
+task_id,category,tier,profile,severity,n,passes,pass_rate,wilson_low,wilson_high,mean_duration_s,mean_llm_steps,mean_actions
+T-001,create,short,P1-cosmetic,S1,5,5,1.0,0.5655,1.0,10.468,1.0,14.0
+T-001,create,short,P2-structural,S2,5,5,1.0,0.5655,1.0,15.267,2.0,15.0
+T-001,create,short,none,S0,5,5,1.0,0.5655,1.0,9.947,0.0,13.0
+T-009,update,short,P1-cosmetic,S1,5,5,1.0,0.5655,1.0,13.301,2.0,10.0
+T-009,update,short,P2-structural,S2,5,5,1.0,0.5655,1.0,13.302,2.0,10.0
+T-009,update,short,none,S0,5,5,1.0,0.5655,1.0,6.527,0.0,8.0

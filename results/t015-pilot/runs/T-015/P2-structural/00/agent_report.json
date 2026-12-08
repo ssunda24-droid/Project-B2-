@@ -1,0 +1,13 @@
+{
+  "actions": 21,
+  "llm_calls": 2,
+  "llm_steps": 2,
+  "llm_recoveries": [
+    "login",
+    "shipment_fields"
+  ],
+  "scripted_steps": 19,
+  "maintenance_notices_dismissed": 0,
+  "model": "gpt-5-nano",
+  "notes": "T-015 submitted; LLM-assisted login control selection; llm_input_tokens=398; llm_output_tokens=565; elapsed_s=12.58"
+}

@@ -1,0 +1,42 @@
+{
+  "passed": true,
+  "checks": [
+    {
+      "name": "order shipped",
+      "passed": true,
+      "expected": 1,
+      "actual": 1,
+      "detail": ""
+    },
+    {
+      "name": "shipment recorded with carrier, tracking and date",
+      "passed": true,
+      "expected": 1,
+      "actual": 1,
+      "detail": ""
+    },
+    {
+      "name": "shipment covers both lines",
+      "passed": true,
+      "expected": 2,
+      "actual": 2,
+      "detail": ""
+    },
+    {
+      "name": "both lines fully shipped",
+      "passed": true,
+      "expected": 2,
+      "actual": 2,
+      "detail": ""
+    },
+    {
+      "name": "exactly one new shipment",
+      "passed": true,
+      "expected": 194,
+      "actual": 194,
+      "detail": ""
+    }
+  ],
+  "invariants_ok": true,
+  "invariant_violations": []
+}

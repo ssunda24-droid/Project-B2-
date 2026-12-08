@@ -1,0 +1,11 @@
+{
+  "actions": 7,
+  "llm_calls": 1,
+  "llm_steps": 1,
+  "llm_recoveries": [
+    "login"
+  ],
+  "scripted_steps": 6,
+  "model": "gpt-5-nano",
+  "notes": "stopped safely: TimeoutError: Locator.fill: Timeout 15000ms exceeded.\nCall log:\n  - waiting for locator(\"form[action=\\\"/customers/1/contacts/new\\\"]\").locator(\"input[name=\\\"first_name\\\"]\")\n; llm_input_tokens=242; llm_output_tokens=158; elapsed_s=37.09"
+}
